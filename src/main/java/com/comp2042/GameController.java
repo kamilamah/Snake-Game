@@ -5,12 +5,9 @@ import javafx.animation.KeyFrame;
 import javafx.animation.Timeline;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
-import javafx.scene.media.Media;
-import javafx.scene.media.MediaPlayer;
 import javafx.stage.Stage;
 import javafx.util.Duration;
 
-import java.io.File;
 import java.util.Random;
 
 public class GameController {
@@ -122,18 +119,18 @@ public class GameController {
         }
     }
 
-    private boolean valKey(KeyCode key) {
-        if (!key.isArrowKey()) return false;
-        else {
-            if (key.equals(KeyCode.LEFT)) if (!this.key.equals(KeyCode.RIGHT)) return true;
-            if (key.equals(KeyCode.RIGHT)) if (!this.key.equals(KeyCode.LEFT)) return true;
-            if (key.equals(KeyCode.DOWN)) if (!this.key.equals(KeyCode.DOWN)) return true;
-            if (key.equals(KeyCode.UP)) return !this.key.equals(KeyCode.DOWN);
+    private boolean valKey(KeyCode newKey) {
+        if (!newKey.isArrowKey() || newKey.equals(GameController.key)) {
             return false;
         }
+        if (newKey.equals(KeyCode.LEFT)) return !GameController.key.equals(KeyCode.RIGHT);
+        if (newKey.equals(KeyCode.RIGHT)) return !GameController.key.equals(KeyCode.LEFT);
+        if (newKey.equals(KeyCode.DOWN)) return !GameController.key.equals(KeyCode.UP);
+        if (newKey.equals(KeyCode.UP)) return !GameController.key.equals(KeyCode.DOWN);
+        return false;
     }
 
-    private void reset() {
+    public void reset() {
 
         animation.jumpTo(Duration.ZERO);
         animation.stop();
@@ -145,9 +142,11 @@ public class GameController {
 
         animation.setRate(game.getSpeed());
         key = KeyCode.LEFT;
+        lastKey = KeyCode.LEFT;
         keyPressed = false;
         game.resetScore();
         obstacle.reset();
+        gameView.resetTurns();
 
         gameView.gameWon();
         gameView.gameOver(snek);
@@ -178,7 +177,7 @@ public class GameController {
             int ran = rnd.nextInt(12);
             if (ran == 1) {
                 coin = new GoldCoin(game.getWidth(), game.getHeight(), snek, obstacle);
-            } else if (ran == 1) {
+            } else if (ran == 2) {
                 coin = new RainbowCoin(game.getWidth(), game.getHeight(), snek, obstacle);
             } else if (ran == 3) {
                 coin = new BlueCoin(game.getWidth(), game.getHeight(), snek, obstacle);
