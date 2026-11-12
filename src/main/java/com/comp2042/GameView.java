@@ -4,6 +4,7 @@ import javafx.scene.Scene;
 import javafx.scene.SnapshotParameters;
 import javafx.scene.canvas.Canvas;
 import javafx.scene.canvas.GraphicsContext;
+import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.image.Image;
 import javafx.scene.input.KeyCode;
@@ -22,6 +23,7 @@ public class GameView {
     public Label gameOverLabel;
     public Label gameWonLabel;
     public Label scoreLabel;
+    public Button restartButton;
     private boolean gameOverVis = false;
     private boolean gameWonVis = false;
 
@@ -60,6 +62,13 @@ public class GameView {
         scoreLabel.getStylesheets().add(css);
         scoreLabel.setFont(new Font("Arial", 20));
         scoreLabel.setVisible(true);
+
+        restartButton = new Button("Restart");
+        restartButton.setId("restartButton");
+        restartButton.getStylesheets().add(css);
+        restartButton.setFont(new Font("Arial", 16));
+        restartButton.setFocusTraversable(false);
+        restartButton.setVisible(false);
     }
 
     public void scaleToFullscreen(boolean fullScreen, Stage primaryStage, Obstacle obstacle, Snake snek, Coin coin) {
@@ -189,8 +198,10 @@ public class GameView {
         if (snek.getDead() && !gameOverVis) {
             gameOverVis = true;
             gameOverLabel.setVisible(true);
+            restartButton.setVisible(true); // Show button on Game Over
         } else if (!snek.getDead() && gameOverVis) {
             gameOverLabel.setVisible(false);
+            restartButton.setVisible(false); // Hide button when game restarts
             gameOverVis = false;
         }
     }
@@ -199,9 +210,11 @@ public class GameView {
         if (game.gameWon() && !gameWonVis) {
             gameWonVis = true;
             gameWonLabel.setVisible(true);
+            restartButton.setVisible(true); // Show button on Win
         } else if (!game.gameWon() && gameWonVis) {
             gameWonVis = false;
             gameWonLabel.setVisible(false);
+            restartButton.setVisible(false); // Hide button when game restarts
         }
     }
 
@@ -209,4 +222,7 @@ public class GameView {
         scoreLabel.setText("Score: " + game.getScorePoints());
     }
 
+    public void resetTurns() {
+        turnArray = new int[MainMenuController.getxValue()][MainMenuController.getyValue()];
+    }
 }
