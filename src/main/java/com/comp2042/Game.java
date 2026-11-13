@@ -31,9 +31,9 @@ public class Game {
         maxScore = x * y - 2;
         this.powerUp = powerUp;
         if (height > 50) {
-            multiplier = 10;
+            multiplier = 16;
         } else {
-            multiplier = 20;
+            multiplier = 32; // Increased from 20 to 32 for a larger game window (640x640)
         }
     }
 
