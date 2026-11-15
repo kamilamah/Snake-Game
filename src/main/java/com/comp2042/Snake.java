@@ -1,5 +1,9 @@
 package com.comp2042;
 
+import javafx.scene.effect.Blend;
+import javafx.scene.effect.BlendMode;
+import javafx.scene.effect.ColorAdjust;
+import javafx.scene.effect.ColorInput;
 import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
 import javafx.scene.paint.Color;
@@ -8,8 +12,38 @@ import java.awt.*;
 import java.util.ArrayList;
 
 public class Snake {
-    private Color headColor = Color.web("2eb872");
-    private Color bodyColor = Color.web("a3de83");
+
+    public enum SnakeSkin {
+        LIGHT_PINK("Light Pink", "#ffb7ce", "#ff9ebb"),
+        BABY_BLUE("Baby Blue", "#a2d2ff", "#8ecae6"),
+        DUSTY_YELLOW("Dusty Pastel Yellow", "#f3dfa2", "#e9c46a"),
+        LILAC("Lilac", "#d8bbff", "#c77dff");
+
+        private final String displayName;
+        private final Color headColor;
+        private final Color bodyColor;
+
+        SnakeSkin(String displayName, String headHex, String bodyHex) {
+            this.displayName = displayName;
+            this.headColor = Color.web(headHex);
+            this.bodyColor = Color.web(bodyHex);
+        }
+
+        public String getDisplayName() {
+            return displayName;
+        }
+
+        public Color getHeadColor() {
+            return headColor;
+        }
+
+        public Color getBodyColor() {
+            return bodyColor;
+        }
+    }
+
+    private Color headColor = Color.web("ffb7ce");
+    private Color bodyColor = Color.web("ff9ebb");
     private boolean dead = false;
     private final Point head = new Point();
     private final ArrayList<Point> body = new ArrayList<>();
@@ -29,12 +63,51 @@ public class Snake {
     private int snakeDir = 270;
 
     public Snake(int x, int y, boolean noBorder, Obstacle obstacle) {
+        this(x, y, noBorder, obstacle, MainMenuController.getSelectedSkin());
+    }
+
+    public Snake(int x, int y, boolean noBorder, Obstacle obstacle, SnakeSkin skin) {
         this.obstacle = obstacle;
         this.noBorder = noBorder;
         this.head.setLocation(x / 2, y / 2);
         this.body.add(new Point(x / 2 + 1, y / 2));
         this.gx = x;
         this.gy = y;
+
+        applySkin(skin);
+    }
+
+    public void applySkin(SnakeSkin skin) {
+        if (skin == null) {
+            skin = SnakeSkin.LIGHT_PINK;
+        }
+        this.headColor = skin.getHeadColor();
+        this.bodyColor = skin.getBodyColor();
+
+        tintSprite(imageHead, imgInputHead, headColor);
+        tintSprite(imageBody, imgInputBody, bodyColor);
+        tintSprite(imageTurn, imgInputTurn, bodyColor);
+        tintSprite(imageTail, imgInputTail, bodyColor);
+    }
+
+    private void tintSprite(ImageView view, Image img, Color tint) {
+        // Desaturate original green sprite to soft grayscale so the pastel color applies cleanly
+        ColorAdjust desaturate = new ColorAdjust();
+        desaturate.setSaturation(-1.0);
+        desaturate.setBrightness(0.25);
+
+        ColorInput colorOverlay = new ColorInput(0, 0, img.getWidth(), img.getHeight(), tint);
+
+        Blend multiply = new Blend(BlendMode.MULTIPLY, desaturate, colorOverlay);
+        Blend srcAtop = new Blend(BlendMode.SRC_ATOP, multiply, null);
+
+        // Preserve original transparent background around the snake sprite
+        Blend keepAlpha = new Blend(BlendMode.SRC_ATOP);
+        keepAlpha.setBottomInput(new ImageView(img).getEffect());
+        keepAlpha.setTopInput(multiply);
+
+        view.setClip(new ImageView(img));
+        view.setEffect(multiply);
     }
 
     public void move(char dir) {
