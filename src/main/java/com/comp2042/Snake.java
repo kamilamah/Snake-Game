@@ -1,11 +1,10 @@
 package com.comp2042;
 
-import javafx.scene.effect.Blend;
-import javafx.scene.effect.BlendMode;
-import javafx.scene.effect.ColorAdjust;
-import javafx.scene.effect.ColorInput;
 import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
+import javafx.scene.image.PixelReader;
+import javafx.scene.image.PixelWriter;
+import javafx.scene.image.WritableImage;
 import javafx.scene.paint.Color;
 
 import java.awt.*;
@@ -84,30 +83,46 @@ public class Snake {
         this.headColor = skin.getHeadColor();
         this.bodyColor = skin.getBodyColor();
 
-        tintSprite(imageHead, imgInputHead, headColor);
-        tintSprite(imageBody, imgInputBody, bodyColor);
-        tintSprite(imageTurn, imgInputTurn, bodyColor);
-        tintSprite(imageTail, imgInputTail, bodyColor);
+        imageHead.setImage(recolorImage(imgInputHead, headColor));
+        imageBody.setImage(recolorImage(imgInputBody, bodyColor));
+        imageTurn.setImage(recolorImage(imgInputTurn, bodyColor));
+        imageTail.setImage(recolorImage(imgInputTail, bodyColor));
     }
 
-    private void tintSprite(ImageView view, Image img, Color tint) {
-        // Desaturate original green sprite to soft grayscale so the pastel color applies cleanly
-        ColorAdjust desaturate = new ColorAdjust();
-        desaturate.setSaturation(-1.0);
-        desaturate.setBrightness(0.25);
+    private Image recolorImage(Image source, Color tint) {
+        int width = (int) source.getWidth();
+        int height = (int) source.getHeight();
+        if (width <= 0 || height <= 0) {
+            return source;
+        }
 
-        ColorInput colorOverlay = new ColorInput(0, 0, img.getWidth(), img.getHeight(), tint);
+        WritableImage tinted = new WritableImage(width, height);
+        PixelReader reader = source.getPixelReader();
+        PixelWriter writer = tinted.getPixelWriter();
 
-        Blend multiply = new Blend(BlendMode.MULTIPLY, desaturate, colorOverlay);
-        Blend srcAtop = new Blend(BlendMode.SRC_ATOP, multiply, null);
+        for (int y = 0; y < height; y++) {
+            for (int x = 0; x < width; x++) {
+                Color pixel = reader.getColor(x, y);
+                double opacity = pixel.getOpacity();
 
-        // Preserve original transparent background around the snake sprite
-        Blend keepAlpha = new Blend(BlendMode.SRC_ATOP);
-        keepAlpha.setBottomInput(new ImageView(img).getEffect());
-        keepAlpha.setTopInput(multiply);
-
-        view.setClip(new ImageView(img));
-        view.setEffect(multiply);
+                if (opacity == 0) {
+                    writer.setColor(x, y, Color.TRANSPARENT);
+                } else {
+                    // Keep dark outlines/eyes dark while tinting green/colored pixels to the pastel skin
+                    double brightness = pixel.getBrightness();
+                    if (brightness < 0.25) {
+                        writer.setColor(x, y, pixel);
+                    } else {
+                        double factor = 0.55 + (brightness * 0.45);
+                        double r = Math.min(1.0, tint.getRed() * factor);
+                        double g = Math.min(1.0, tint.getGreen() * factor);
+                        double b = Math.min(1.0, tint.getBlue() * factor);
+                        writer.setColor(x, y, new Color(r, g, b, opacity));
+                    }
+                }
+            }
+        }
+        return tinted;
     }
 
     public void move(char dir) {
@@ -116,44 +131,36 @@ public class Snake {
             case 'U':
                 snakeDir = 0;
                 head.translate(0, -1);
-                if (borderControl() && (!ignoreBorders && !noBorder) || obstacle.getObstacles().contains(head)) {
+                if (borderControl() || obstacle.getObstacles().contains(head)) {
                     head.translate(0, 1);
                     dead = true;
-                } else if (borderControl() && (ignoreBorders || noBorder)) {
-                    head.setLocation(head.getX(), gy - 1);
                 }
                 break;
 
             case 'D':
                 snakeDir = 180;
                 head.translate(0, 1);
-                if (borderControl() && (!ignoreBorders && !noBorder) || obstacle.getObstacles().contains(head)) {
+                if (borderControl() || obstacle.getObstacles().contains(head)) {
                     head.translate(0, -1);
                     dead = true;
-                } else if (borderControl() && (ignoreBorders || noBorder)) {
-                    head.setLocation(head.getX(), 0);
                 }
                 break;
 
             case 'L':
                 snakeDir = 270;
                 head.translate(-1, 0);
-                if (borderControl() && (!ignoreBorders && !noBorder) || obstacle.getObstacles().contains(head)) {
+                if (borderControl() || obstacle.getObstacles().contains(head)) {
                     head.translate(1, 0);
                     dead = true;
-                } else if (borderControl() && (ignoreBorders || noBorder)) {
-                    head.setLocation(gx - 1, head.getY());
                 }
                 break;
 
             case 'R':
                 snakeDir = 90;
                 head.translate(1, 0);
-                if (borderControl() && (!ignoreBorders && !noBorder) || obstacle.getObstacles().contains(head)) {
+                if (borderControl() || obstacle.getObstacles().contains(head)) {
                     head.translate(-1, 0);
                     dead = true;
-                } else if (borderControl() && (ignoreBorders || noBorder)) {
-                    head.setLocation(0, head.getY());
                 }
                 break;
         }
