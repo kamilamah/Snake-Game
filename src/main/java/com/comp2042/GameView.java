@@ -6,9 +6,13 @@ import javafx.scene.canvas.Canvas;
 import javafx.scene.canvas.GraphicsContext;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
+import javafx.scene.effect.DropShadow;
 import javafx.scene.image.Image;
 import javafx.scene.input.KeyCode;
 import javafx.scene.paint.Color;
+import javafx.scene.paint.CycleMethod;
+import javafx.scene.paint.RadialGradient;
+import javafx.scene.paint.Stop;
 import javafx.scene.text.Font;
 import javafx.stage.Screen;
 import javafx.stage.Stage;
@@ -34,6 +38,36 @@ public class GameView {
     private boolean fullsize = false;
     private int[][] turnArray = new int[MainMenuController.getxValue()][MainMenuController.getyValue()];
 
+    // Day Mode Palette (Pastel Cottagecore Sunlit Meadow)
+    private final Color dayGrassLight = Color.web("#eaf6e3");
+    private final Color dayGrassDark = Color.web("#dff0d5");
+    private final Color dayMossPatch = Color.web("#cde5c1", 0.55);
+    private final Color dayCloverPatch = Color.web("#f3fae9", 0.65);
+    private final Color dayGrassBladeDark = Color.web("#9ec592");
+    private final Color dayGrassBladeLight = Color.web("#b7d9ab");
+    private final Color dayObjectShadow = Color.web("#7a9972", 0.25);
+
+    // Night Mode Palette (Starlit Fairy Twilight Garden)
+    private final Color nightGrassLight = Color.web("#23314a");
+    private final Color nightGrassDark = Color.web("#1d293f");
+    private final Color nightMossPatch = Color.web("#172136", 0.65);
+    private final Color nightMoonPatch = Color.web("#33476b", 0.45);
+    private final Color nightGrassBladeDark = Color.web("#3b5275");
+    private final Color nightGrassBladeLight = Color.web("#516d96");
+    private final Color nightObjectShadow = Color.web("#0d1321", 0.45);
+
+    private final Color[] flowerPetals = {
+            Color.web("#ffc8dd"),
+            Color.web("#e0c3fc"),
+            Color.web("#fff1a8"),
+            Color.web("#bde0fe")
+    };
+    private final Color[] mushroomCaps = {
+            Color.web("#ffafcc"),
+            Color.web("#cdb4db"),
+            Color.web("#f4a261", 0.9)
+    };
+
     public GameView(Game game) {
         this.game = game;
     }
@@ -46,27 +80,70 @@ public class GameView {
         gc = gridCanvas.getGraphicsContext2D();
         drawGrid(coin, snek, gc);
 
+        boolean night = MainMenuController.isNightMode();
+
+        DropShadow softTextShadow = new DropShadow();
+        softTextShadow.setColor(night ? Color.web("#111827", 0.9) : Color.web("#ffffff", 0.9));
+        softTextShadow.setRadius(6);
+
         gameOverLabel = new Label("GAME OVER");
         gameOverLabel.setId("gameOverLabel");
         String css = "resources/views/styling.css";
         gameOverLabel.getStylesheets().add(css);
+        gameOverLabel.setEffect(softTextShadow);
+        if (night) {
+            gameOverLabel.setStyle("-fx-text-fill: #ffd6e7;");
+        }
         gameOverLabel.setVisible(false);
 
         gameWonLabel = new Label("YOU WON!");
         gameWonLabel.setId("gameWonLabel");
         gameWonLabel.getStylesheets().add(css);
+        gameWonLabel.setEffect(softTextShadow);
+        if (night) {
+            gameWonLabel.setStyle("-fx-text-fill: #fff3b0;");
+        }
         gameWonLabel.setVisible(false);
 
         scoreLabel = new Label("Score: " + game.getScorePoints());
         scoreLabel.setId("scoreLabel");
         scoreLabel.getStylesheets().add(css);
-        scoreLabel.setFont(new Font("Arial", 20));
+        scoreLabel.setFont(new Font("Georgia", 22));
+        if (night) {
+            scoreLabel.setStyle("-fx-text-fill: #e9d8fd; -fx-font-weight: bold;");
+        } else {
+            scoreLabel.setStyle("-fx-text-fill: #4f6b49; -fx-font-weight: bold;");
+        }
+        scoreLabel.setEffect(softTextShadow);
         scoreLabel.setVisible(true);
 
         restartButton = new Button("Restart");
         restartButton.setId("restartButton");
         restartButton.getStylesheets().add(css);
-        restartButton.setFont(new Font("Arial", 16));
+        restartButton.setFont(new Font("Georgia", 18));
+        if (night) {
+            restartButton.setStyle(
+                    "-fx-background-color: #2e3b5c; " +
+                    "-fx-text-fill: #f8edeb; " +
+                    "-fx-border-color: #b8c0ff; " +
+                    "-fx-border-width: 2px; " +
+                    "-fx-border-radius: 16px; " +
+                    "-fx-background-radius: 16px; " +
+                    "-fx-padding: 8 22 8 22; " +
+                    "-fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.45), 10, 0, 0, 3);"
+            );
+        } else {
+            restartButton.setStyle(
+                    "-fx-background-color: #fff5f8; " +
+                    "-fx-text-fill: #6b4e60; " +
+                    "-fx-border-color: #e6b8c9; " +
+                    "-fx-border-width: 2px; " +
+                    "-fx-border-radius: 16px; " +
+                    "-fx-background-radius: 16px; " +
+                    "-fx-padding: 8 22 8 22; " +
+                    "-fx-effect: dropshadow(gaussian, rgba(120, 95, 110, 0.25), 8, 0, 0, 3);"
+            );
+        }
         restartButton.setFocusTraversable(false);
         restartButton.setVisible(false);
     }
@@ -93,14 +170,260 @@ public class GameView {
             fullsize = false;
         }
 
-        gameOverLabel.setFont(new Font("Arial", 25 * fullScale));
-        gameWonLabel.setFont(new Font("Arial", 25 * fullScale));
+        gameOverLabel.setFont(new Font("Georgia", 28 * fullScale));
+        gameWonLabel.setFont(new Font("Georgia", 28 * fullScale));
         drawGrid(coin, snek, obstacle, gc, false, 0);
     }
 
+    private void drawGardenBackground(GraphicsContext gc) {
+        boolean night = MainMenuController.isNightMode();
+        double cellSize = game.getMultiplier() * fullScale;
+        int cols = game.getWidth();
+        int rows = game.getHeight();
+        double totalW = cols * cellSize;
+        double totalH = rows * cellSize;
+
+        Color grassLight = night ? nightGrassLight : dayGrassLight;
+        Color grassDark = night ? nightGrassDark : dayGrassDark;
+        Color patchA = night ? nightMossPatch : dayMossPatch;
+        Color patchB = night ? nightMoonPatch : dayCloverPatch;
+        Color bladeDark = night ? nightGrassBladeDark : dayGrassBladeDark;
+        Color bladeLight = night ? nightGrassBladeLight : dayGrassBladeLight;
+        Color shadowCol = night ? nightObjectShadow : dayObjectShadow;
+
+        // Layer 1: Base meadow tiles
+        for (int gx = 0; gx < cols; gx++) {
+            for (int gy = 0; gy < rows; gy++) {
+                double px = gx * cellSize;
+                double py = gy * cellSize;
+
+                gc.setFill(((gx + gy) % 2 == 0) ? grassLight : grassDark);
+                gc.fillRect(px, py, cellSize, cellSize);
+
+                int hash = Math.abs((gx * 73856093) ^ (gy * 19349663)) % 100;
+
+                // Layer 2: Organic shaded moss & moonlit/sunlit patches
+                if (hash < 18) {
+                    gc.setFill(patchA);
+                    gc.fillOval(px - cellSize * 0.2, py - cellSize * 0.1, cellSize * 1.4, cellSize * 1.2);
+                } else if (hash >= 18 && hash < 34) {
+                    gc.setFill(patchB);
+                    gc.fillOval(px - cellSize * 0.15, py - cellSize * 0.15, cellSize * 1.3, cellSize * 1.3);
+                }
+            }
+        }
+
+        // Layer 3: Grass tufts, mushrooms, wildflowers, fireflies/butterflies & stars
+        for (int gx = 0; gx < cols; gx++) {
+            for (int gy = 0; gy < rows; gy++) {
+                double px = gx * cellSize;
+                double py = gy * cellSize;
+                int hash = Math.abs((gx * 73856093) ^ (gy * 19349663)) % 100;
+
+                if (hash % 2 == 0) {
+                    double bx = px + cellSize * 0.25;
+                    double by = py + cellSize * 0.80;
+                    gc.setStroke(bladeDark);
+                    gc.setLineWidth(1.3 * fullScale);
+                    gc.strokeLine(bx, by, bx - cellSize * 0.08, by - cellSize * 0.22);
+
+                    gc.setStroke(bladeLight);
+                    gc.strokeLine(bx + cellSize * 0.06, by, bx + cellSize * 0.14, by - cellSize * 0.25);
+                    gc.strokeLine(bx + cellSize * 0.12, by, bx + cellSize * 0.22, by - cellSize * 0.16);
+                }
+
+                // Wildflowers
+                if (hash < 11) {
+                    Color petalColor = flowerPetals[hash % flowerPetals.length];
+                    double fx = px + cellSize * 0.50;
+                    double fy = py + cellSize * 0.48;
+                    double r = cellSize * 0.13;
+
+                    gc.setFill(shadowCol);
+                    gc.fillOval(fx - r * 1.3, fy + r * 0.6, r * 2.6, r * 1.1);
+
+                    gc.setStroke(night ? Color.web("#5b7a78") : Color.web("#8fb884"));
+                    gc.setLineWidth(1.4 * fullScale);
+                    gc.strokeLine(fx, fy, fx, fy + r * 1.3);
+
+                    gc.setFill(petalColor);
+                    gc.fillOval(fx - r * 1.4, fy - r * 0.4, r * 1.1, r * 1.1);
+                    gc.fillOval(fx + r * 0.3, fy - r * 0.4, r * 1.1, r * 1.1);
+                    gc.fillOval(fx - r * 0.55, fy - r * 1.35, r * 1.1, r * 1.1);
+                    gc.fillOval(fx - r * 1.1, fy + r * 0.35, r * 1.0, r * 1.0);
+                    gc.fillOval(fx + r * 0.1, fy + r * 0.35, r * 1.0, r * 1.0);
+
+                    gc.setFill(Color.web("#ffd166"));
+                    gc.fillOval(fx - r * 0.45, fy - r * 0.45, r * 0.9, r * 0.9);
+                }
+                // Toadstool Mushrooms (bioluminescent glow at night!)
+                else if (hash >= 11 && hash < 16) {
+                    double mx = px + cellSize * 0.32;
+                    double my = py + cellSize * 0.34;
+                    double mw = cellSize * 0.38;
+                    double mh = cellSize * 0.26;
+
+                    if (night) {
+                        gc.setFill(Color.web("#d8bbff", 0.25));
+                        gc.fillOval(mx - mw * 0.3, my - mh * 0.3, mw * 1.6, mh * 1.9);
+                    }
+
+                    gc.setFill(shadowCol);
+                    gc.fillOval(mx + mw * 0.05, my + mh * 1.25, mw * 0.9, mh * 0.45);
+
+                    gc.setFill(Color.web("#fff8eb"));
+                    gc.fillRoundRect(mx + mw * 0.32, my + mh * 0.7, mw * 0.36, mh * 0.75, 4 * fullScale, 4 * fullScale);
+
+                    gc.setFill(mushroomCaps[hash % mushroomCaps.length]);
+                    gc.fillArc(mx, my, mw, mh * 1.5, 0, 180, javafx.scene.shape.ArcType.ROUND);
+
+                    gc.setFill(Color.web("#fffdf7", 0.95));
+                    gc.fillOval(mx + mw * 0.22, my + mh * 0.25, mw * 0.16, mw * 0.16);
+                    gc.fillOval(mx + mw * 0.58, my + mh * 0.20, mw * 0.18, mw * 0.18);
+                    gc.fillOval(mx + mw * 0.42, my + mh * 0.48, mw * 0.14, mw * 0.14);
+                }
+                // Fairy Sparkles & Twinkling Night Stars
+                else if (hash >= 16 && hash < 26) {
+                    double sx = px + cellSize * (0.28 + (hash % 5) * 0.11);
+                    double sy = py + cellSize * (0.28 + (hash % 4) * 0.11);
+                    double glow = cellSize * (night ? 0.52 : 0.44);
+                    double star = cellSize * 0.24;
+
+                    gc.setFill(night ? Color.web("#e0c3fc", 0.35) : Color.web("#fff8c9", 0.45));
+                    gc.fillOval(sx - glow / 2, sy - glow / 2, glow, glow);
+
+                    gc.setFill(Color.web("#ffffff", 0.95));
+                    gc.fillOval(sx - star / 2, sy - star * 0.13, star, star * 0.26);
+                    gc.fillOval(sx - star * 0.13, sy - star / 2, star * 0.26, star);
+                    gc.fillOval(sx + star * 0.65, sy - star * 0.55, star * 0.22, star * 0.22);
+                }
+                // Butterflies by Day / Glowing Fireflies by Night
+                else if (hash == 27 || hash == 28 || hash == 29) {
+                    double bx = px + cellSize * 0.48;
+                    double by = py + cellSize * 0.48;
+
+                    if (night) {
+                        // Warm golden firefly lantern glow
+                        double halo = cellSize * 0.55;
+                        double core = cellSize * 0.14;
+                        gc.setFill(Color.web("#ffe66d", 0.30));
+                        gc.fillOval(bx - halo / 2, by - halo / 2, halo, halo);
+
+                        gc.setFill(Color.web("#fff3b0", 0.95));
+                        gc.fillOval(bx - core / 2, by - core / 2, core, core);
+                    } else {
+                        double w = cellSize * 0.18;
+                        gc.setFill(shadowCol);
+                        gc.fillOval(bx - w * 0.6, by + w * 0.9, w * 1.2, w * 0.45);
+
+                        gc.setFill(hash == 28 ? Color.web("#d8bbff", 0.9) : Color.web("#ffc6d9", 0.9));
+                        gc.fillOval(bx - w * 1.1, by - w * 0.8, w * 1.1, w * 0.95);
+                        gc.fillOval(bx + w * 0.05, by - w * 0.8, w * 1.1, w * 0.95);
+                        gc.fillOval(bx - w * 0.85, by + w * 0.05, w * 0.85, w * 0.75);
+                        gc.fillOval(bx + w * 0.05, by + w * 0.05, w * 0.85, w * 0.75);
+
+                        gc.setFill(Color.web("#6d5965"));
+                        gc.fillOval(bx - w * 0.12, by - w * 0.55, w * 0.24, w * 1.1);
+                    }
+                }
+                // Tiny Ladybugs
+                else if (hash == 30 || hash == 31) {
+                    double lx = px + cellSize * 0.42;
+                    double ly = py + cellSize * 0.42;
+                    double lw = cellSize * 0.22;
+
+                    gc.setFill(shadowCol);
+                    gc.fillOval(lx, ly + lw * 0.25, lw, lw * 0.85);
+
+                    gc.setFill(Color.web("#ff8fa3"));
+                    gc.fillOval(lx, ly, lw, lw);
+
+                    gc.setFill(Color.web("#594652"));
+                    gc.fillOval(lx + lw * 0.25, ly - lw * 0.18, lw * 0.5, lw * 0.35);
+                    gc.fillOval(lx + lw * 0.22, ly + lw * 0.30, lw * 0.2, lw * 0.2);
+                    gc.fillOval(lx + lw * 0.58, ly + lw * 0.52, lw * 0.2, lw * 0.2);
+                }
+            }
+        }
+
+        // Layer 4: Sunlit glow (Day) vs. Silver Moonlight & Deep Twilight Vignette (Night)
+        RadialGradient atmosphereVignette;
+        if (night) {
+            atmosphereVignette = new RadialGradient(
+                    0, 0,
+                    totalW * 0.5, totalH * 0.5,
+                    Math.max(totalW, totalH) * 0.72,
+                    false, CycleMethod.NO_CYCLE,
+                    new Stop(0.0, Color.web("#a3bffa", 0.16)),
+                    new Stop(0.65, Color.web("#1e293b", 0.0)),
+                    new Stop(1.0, Color.web("#0f172a", 0.45))
+            );
+        } else {
+            atmosphereVignette = new RadialGradient(
+                    0, 0,
+                    totalW * 0.5, totalH * 0.5,
+                    Math.max(totalW, totalH) * 0.72,
+                    false, CycleMethod.NO_CYCLE,
+                    new Stop(0.0, Color.web("#fffbe6", 0.22)),
+                    new Stop(0.68, Color.web("#ffffff", 0.0)),
+                    new Stop(1.0, Color.web("#9ec498", 0.28))
+            );
+        }
+        gc.setFill(atmosphereVignette);
+        gc.fillRect(0, 0, totalW, totalH);
+
+        // Layer 5: Complimentary Cottagecore Fairy-Garden Border
+        drawGardenBorder(gc, totalW, totalH, night);
+    }
+
+    private void drawGardenBorder(GraphicsContext gc, double totalW, double totalH, boolean night) {
+        double outerStroke = 8 * fullScale;
+        double innerOffset = 6 * fullScale;
+
+        // 1. Outer botanical frame
+        gc.setStroke(night ? Color.web("#4c5c85") : Color.web("#8fb388"));
+        gc.setLineWidth(outerStroke);
+        gc.strokeRect(outerStroke / 2, outerStroke / 2, totalW - outerStroke, totalH - outerStroke);
+
+        // 2. Inner lace trim
+        gc.setStroke(night ? Color.web("#cdb4db") : Color.web("#f7cad0"));
+        gc.setLineWidth(2.5 * fullScale);
+        gc.strokeRect(innerOffset, innerOffset, totalW - innerOffset * 2, totalH - innerOffset * 2);
+
+        gc.setStroke(night ? Color.web("#fff3b0", 0.85) : Color.web("#fffdf7", 0.85));
+        gc.setLineWidth(1.2 * fullScale);
+        gc.setLineDashes(6 * fullScale, 4 * fullScale);
+        gc.strokeRect(innerOffset + 2 * fullScale, innerOffset + 2 * fullScale,
+                totalW - (innerOffset + 2 * fullScale) * 2,
+                totalH - (innerOffset + 2 * fullScale) * 2);
+        gc.setLineDashes(null);
+
+        // 3. Corner rosettes
+        double[][] corners = {
+                {innerOffset + 2 * fullScale, innerOffset + 2 * fullScale},
+                {totalW - innerOffset - 2 * fullScale, innerOffset + 2 * fullScale},
+                {innerOffset + 2 * fullScale, totalH - innerOffset - 2 * fullScale},
+                {totalW - innerOffset - 2 * fullScale, totalH - innerOffset - 2 * fullScale}
+        };
+
+        double r = 4.5 * fullScale;
+        for (double[] corner : corners) {
+            double cx = corner[0];
+            double cy = corner[1];
+
+            gc.setFill(night ? Color.web("#d8bbff") : Color.web("#ffb3c6"));
+            gc.fillOval(cx - r * 1.3, cy - r * 0.5, r, r);
+            gc.fillOval(cx + r * 0.3, cy - r * 0.5, r, r);
+            gc.fillOval(cx - r * 0.5, cy - r * 1.3, r, r);
+            gc.fillOval(cx - r * 0.5, cy + r * 0.3, r, r);
+
+            gc.setFill(Color.web("#ffe066"));
+            gc.fillOval(cx - r * 0.45, cy - r * 0.45, r * 0.9, r * 0.9);
+        }
+    }
+
     public void drawGrid(Coin coin, Snake snek, Obstacle obstacle, GraphicsContext gc, boolean a, int b) {
-        gc.setFill(game.getColor());
-        gc.fillRect(0, 0, gridCanvas.getWidth(), gridCanvas.getHeight());
+        drawGardenBackground(gc);
 
         gc.drawImage(coin.getImage(), (coin.getPos().x * game.getMultiplier()) * fullScale, (coin.getPos().y * game.getMultiplier()) * fullScale, game.getMultiplier() * fullScale - 3 * fullScale, game.getMultiplier() * fullScale - 3 * fullScale);
 
@@ -112,15 +435,27 @@ public class GameView {
 
         drawHead(snek);
 
-        gc.setFill(obstacle.getColor());
+        boolean night = MainMenuController.isNightMode();
+        Color shadowCol = night ? nightObjectShadow : dayObjectShadow;
+
         for (Point point : obstacle.getObstacles()) {
-            gc.fillRect(point.x * game.getMultiplier() * fullScale, point.y * game.getMultiplier() * fullScale, game.getMultiplier() * fullScale, game.getMultiplier() * fullScale);
+            double ox = point.x * game.getMultiplier() * fullScale;
+            double oy = point.y * game.getMultiplier() * fullScale;
+            double os = game.getMultiplier() * fullScale;
+
+            gc.setFill(shadowCol);
+            gc.fillRoundRect(ox + 2 * fullScale, oy + 3 * fullScale, os - 2 * fullScale, os - 2 * fullScale, 12 * fullScale, 12 * fullScale);
+
+            gc.setFill(night ? Color.web("#6c7a9c") : Color.web("#b5aca0"));
+            gc.fillRoundRect(ox + 1 * fullScale, oy + 1 * fullScale, os - 2 * fullScale, os - 2 * fullScale, 12 * fullScale, 12 * fullScale);
+
+            gc.setFill(night ? Color.web("#94a3b8") : Color.web("#cfc7bc"));
+            gc.fillOval(ox + os * 0.2, oy + os * 0.18, os * 0.45, os * 0.25);
         }
     }
 
     private void drawGrid(Coin coin, Snake snek, GraphicsContext gc) {
-        gc.setFill(game.getColor());
-        gc.fillRect(0, 0, gridCanvas.getWidth(), gridCanvas.getHeight());
+        drawGardenBackground(gc);
 
         gc.drawImage(coin.getImage(), (coin.getPos().x * game.getMultiplier()) * fullScale, (coin.getPos().y * game.getMultiplier()) * fullScale, game.getMultiplier() * fullScale - 3 * fullScale, game.getMultiplier() * fullScale - 3 * fullScale);
 
@@ -198,10 +533,10 @@ public class GameView {
         if (snek.getDead() && !gameOverVis) {
             gameOverVis = true;
             gameOverLabel.setVisible(true);
-            restartButton.setVisible(true); // Show button on Game Over
+            restartButton.setVisible(true);
         } else if (!snek.getDead() && gameOverVis) {
             gameOverLabel.setVisible(false);
-            restartButton.setVisible(false); // Hide button when game restarts
+            restartButton.setVisible(false);
             gameOverVis = false;
         }
     }
@@ -210,11 +545,11 @@ public class GameView {
         if (game.gameWon() && !gameWonVis) {
             gameWonVis = true;
             gameWonLabel.setVisible(true);
-            restartButton.setVisible(true); // Show button on Win
+            restartButton.setVisible(true);
         } else if (!game.gameWon() && gameWonVis) {
             gameWonVis = false;
             gameWonLabel.setVisible(false);
-            restartButton.setVisible(false); // Hide button when game restarts
+            restartButton.setVisible(false);
         }
     }
 
