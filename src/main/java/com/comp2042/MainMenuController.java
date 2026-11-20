@@ -1,5 +1,7 @@
 package com.comp2042;
 
+import javafx.event.ActionEvent;
+import javafx.fxml.FXML;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.Scene;
@@ -24,12 +26,13 @@ public class MainMenuController {
     private static final char DIFFICULTY = 'N';
 
     private static Snake.SnakeSkin selectedSkin = Snake.SnakeSkin.LIGHT_PINK;
+    private static boolean nightMode = false;
 
     private Scene gameScene;
 
-    private ViewManager viewManager = Main.getViewManager();
-
+    @FXML
     public void handleStart() {
+        ViewManager viewManager = Main.getViewManager();
         viewManager.initGameStage();
 
         Stage gameStage = viewManager.getGameStage();
@@ -38,42 +41,86 @@ public class MainMenuController {
         gameStage.show();
     }
 
+    @FXML
+    public void handleStart(ActionEvent event) {
+        handleStart();
+    }
+
     private void showSkinMenu(Stage gameStage) {
-        VBox menuRoot = new VBox(22);
+        VBox menuRoot = new VBox(18);
         menuRoot.setAlignment(Pos.CENTER);
-        menuRoot.setPadding(new Insets(35));
+        menuRoot.setPadding(new Insets(30));
         menuRoot.setStyle(
                 "-fx-background-color: linear-gradient(to bottom, #f6f9f0, #fdf2f6); " +
                         "-fx-border-color: #dfebd5; " +
                         "-fx-border-width: 6px;"
         );
 
-        Label titleLabel = new Label("Choose Your Fairy Snake");
-        titleLabel.setFont(new Font("Georgia", 28));
+        Label titleLabel = new Label("Customize Your Garden Adventure");
+        titleLabel.setFont(new Font("Georgia", 26));
         titleLabel.setStyle("-fx-text-fill: #5a6e54; -fx-font-weight: bold;");
 
-        Label subtitleLabel = new Label("Pick a pastel garden skin before entering the meadow");
-        subtitleLabel.setFont(new Font("Georgia", 14));
-        subtitleLabel.setStyle("-fx-text-fill: #847582;");
-
-        // Live preview of the snake sprite in the chosen color
         Obstacle dummyObstacle = new Obstacle(X_VALUE, Y_VALUE);
         Snake previewSnake = new Snake(X_VALUE, Y_VALUE, false, dummyObstacle, selectedSkin);
         ImageView previewHead = previewSnake.getImageViewHead();
-        previewHead.setFitWidth(56);
-        previewHead.setFitHeight(56);
+        previewHead.setFitWidth(54);
+        previewHead.setFitHeight(54);
         previewHead.setRotate(0);
 
         StackPane previewBadge = new StackPane(previewHead);
-        previewBadge.setMinSize(84, 84);
-        previewBadge.setMaxSize(84, 84);
-        previewBadge.setStyle(
-                "-fx-background-color: #eaf6e3; " +
-                        "-fx-background-radius: 42px; " +
-                        "-fx-border-color: #c5dec0; " +
-                        "-fx-border-width: 2.5px; " +
-                        "-fx-border-radius: 42px;"
-        );
+        previewBadge.setMinSize(82, 82);
+        previewBadge.setMaxSize(82, 82);
+        updatePreviewBadgeStyle(previewBadge);
+
+        // --- DAY / NIGHT MODE SELECTOR ---
+        Label timeLabel = new Label("Garden Time of Day");
+        timeLabel.setFont(new Font("Georgia", 15));
+        timeLabel.setStyle("-fx-text-fill: #6c5b68; -fx-font-weight: bold;");
+
+        ToggleGroup timeGroup = new ToggleGroup();
+        ToggleButton dayButton = new ToggleButton("Day Mode (Sunlit Meadow)");
+        ToggleButton nightButton = new ToggleButton("Night Mode (Starlit Garden)");
+
+        dayButton.setToggleGroup(timeGroup);
+        nightButton.setToggleGroup(timeGroup);
+        dayButton.setFont(new Font("Georgia", 13));
+        nightButton.setFont(new Font("Georgia", 13));
+        dayButton.setPrefSize(210, 40);
+        nightButton.setPrefSize(210, 40);
+
+        if (nightMode) {
+            nightButton.setSelected(true);
+        } else {
+            dayButton.setSelected(true);
+        }
+
+        updateModeButtonStyles(dayButton, nightButton);
+
+        dayButton.setOnAction(e -> {
+            if (!dayButton.isSelected()) {
+                dayButton.setSelected(true);
+            }
+            nightMode = false;
+            updateModeButtonStyles(dayButton, nightButton);
+            updatePreviewBadgeStyle(previewBadge);
+        });
+
+        nightButton.setOnAction(e -> {
+            if (!nightButton.isSelected()) {
+                nightButton.setSelected(true);
+            }
+            nightMode = true;
+            updateModeButtonStyles(dayButton, nightButton);
+            updatePreviewBadgeStyle(previewBadge);
+        });
+
+        HBox timeBox = new HBox(14, dayButton, nightButton);
+        timeBox.setAlignment(Pos.CENTER);
+
+        // --- SNAKE SKIN SELECTOR ---
+        Label skinLabel = new Label("Choose Your Fairy Snake");
+        skinLabel.setFont(new Font("Georgia", 15));
+        skinLabel.setStyle("-fx-text-fill: #6c5b68; -fx-font-weight: bold;");
 
         ToggleGroup skinGroup = new ToggleGroup();
         HBox skinCards = new HBox(14);
@@ -105,10 +152,82 @@ public class MainMenuController {
             gameStage.setScene(gameScene);
         });
 
-        menuRoot.getChildren().addAll(titleLabel, subtitleLabel, previewBadge, skinCards, playButton);
+        menuRoot.getChildren().addAll(
+                titleLabel,
+                previewBadge,
+                timeLabel,
+                timeBox,
+                skinLabel,
+                skinCards,
+                playButton
+        );
 
-        Scene skinMenuScene = new Scene(menuRoot, 680, 520);
+        Scene skinMenuScene = new Scene(menuRoot, 680, 580);
         gameStage.setScene(skinMenuScene);
+    }
+
+    private void updatePreviewBadgeStyle(StackPane badge) {
+        if (nightMode) {
+            badge.setStyle(
+                    "-fx-background-color: #24304a; " +
+                            "-fx-background-radius: 41px; " +
+                            "-fx-border-color: #9bb1e0; " +
+                            "-fx-border-width: 2.5px; " +
+                            "-fx-border-radius: 41px;"
+            );
+        } else {
+            badge.setStyle(
+                    "-fx-background-color: #eaf6e3; " +
+                            "-fx-background-radius: 41px; " +
+                            "-fx-border-color: #c5dec0; " +
+                            "-fx-border-width: 2.5px; " +
+                            "-fx-border-radius: 41px;"
+            );
+        }
+    }
+
+    private void updateModeButtonStyles(ToggleButton dayBtn, ToggleButton nightBtn) {
+        if (!nightMode) {
+            dayBtn.setStyle(
+                    "-fx-background-color: #fff9db; " +
+                            "-fx-text-fill: #5a6e54; " +
+                            "-fx-font-weight: bold; " +
+                            "-fx-border-color: #e6c875; " +
+                            "-fx-border-width: 2.5px; " +
+                            "-fx-border-radius: 16px; " +
+                            "-fx-background-radius: 16px; " +
+                            "-fx-cursor: hand;"
+            );
+            nightBtn.setStyle(
+                    "-fx-background-color: #ffffff; " +
+                            "-fx-text-fill: #7d7482; " +
+                            "-fx-border-color: #e6dde2; " +
+                            "-fx-border-width: 1.5px; " +
+                            "-fx-border-radius: 16px; " +
+                            "-fx-background-radius: 16px; " +
+                            "-fx-cursor: hand;"
+            );
+        } else {
+            dayBtn.setStyle(
+                    "-fx-background-color: #ffffff; " +
+                            "-fx-text-fill: #7d7482; " +
+                            "-fx-border-color: #e6dde2; " +
+                            "-fx-border-width: 1.5px; " +
+                            "-fx-border-radius: 16px; " +
+                            "-fx-background-radius: 16px; " +
+                            "-fx-cursor: hand;"
+            );
+            nightBtn.setStyle(
+                    "-fx-background-color: #2b3552; " +
+                            "-fx-text-fill: #f3e8ff; " +
+                            "-fx-font-weight: bold; " +
+                            "-fx-border-color: #a3b4e0; " +
+                            "-fx-border-width: 2.5px; " +
+                            "-fx-border-radius: 16px; " +
+                            "-fx-background-radius: 16px; " +
+                            "-fx-cursor: hand;"
+            );
+        }
     }
 
     private ToggleButton createSkinCard(Snake.SnakeSkin skin, ToggleGroup group, Snake previewSnake) {
@@ -128,7 +247,7 @@ public class MainMenuController {
         ToggleButton button = new ToggleButton();
         button.setGraphic(content);
         button.setToggleGroup(group);
-        button.setPrefSize(135, 115);
+        button.setPrefSize(135, 110);
         button.setStyle(getCardStyle(false));
 
         button.selectedProperty().addListener((obs, wasSelected, isSelected) -> {
@@ -141,7 +260,6 @@ public class MainMenuController {
             }
         });
 
-        // Ensure at least one skin stays selected
         button.setOnAction(e -> {
             if (!button.isSelected()) {
                 button.setSelected(true);
@@ -193,7 +311,11 @@ public class MainMenuController {
                 gameView.restartButton
         );
         gamePane.setPadding(new Insets(20));
-        gamePane.setStyle("-fx-background-color: #f7ede2;");
+        if (nightMode) {
+            gamePane.setStyle("-fx-background-color: #1a2236;");
+        } else {
+            gamePane.setStyle("-fx-background-color: #f7ede2;");
+        }
         gamePane.setAlignment(gameView.gameOverLabel, Pos.TOP_CENTER);
         gamePane.setAlignment(gameView.gameWonLabel, Pos.TOP_CENTER);
         gamePane.setAlignment(gameView.scoreLabel, Pos.BOTTOM_CENTER);
@@ -204,8 +326,12 @@ public class MainMenuController {
         return selectedSkin;
     }
 
+    public static boolean isNightMode() {
+        return nightMode;
+    }
+
     public ViewManager getViewManager() {
-        return viewManager;
+        return Main.getViewManager();
     }
 
     public static int getxValue() {
@@ -216,3 +342,4 @@ public class MainMenuController {
         return Y_VALUE;
     }
 }
+
