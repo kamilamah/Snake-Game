@@ -1,6 +1,7 @@
 package com.comp2042;
 
 import javafx.scene.paint.Color;
+import java.util.prefs.Preferences;
 
 public class Game {
     private Color color = Color.web("feffe4");
@@ -10,9 +11,13 @@ public class Game {
     private int maxScore;
     private double multiplier;
     private int scorePoints;
+    private int highScore;
     private double speed;
     private boolean powerUp;
     private boolean noBorder;
+
+    private static final String HIGH_SCORE_KEY = "snake_garden_high_score";
+    private final Preferences prefs = Preferences.userNodeForPackage(Game.class);
 
     public Game(int x, int y, boolean powerUp, char difficulty) {
         if (difficulty == 'E') {
@@ -29,12 +34,12 @@ public class Game {
         width = x;
         height = y;
         maxScore = x * y - 2;
-        this.powerUp = powerUp;
         if (height > 50) {
             multiplier = 16;
         } else {
-            multiplier = 32; // Increased from 20 to 32 for a larger game window (640x640)
+            multiplier = 32;
         }
+        this.highScore = prefs.getInt(HIGH_SCORE_KEY, 0);
     }
 
     public boolean gameWon() {
@@ -72,10 +77,18 @@ public class Game {
 
     public void addPoints(int n) {
         scorePoints += n;
+        if (scorePoints > highScore) {
+            highScore = scorePoints;
+            prefs.putInt(HIGH_SCORE_KEY, highScore);
+        }
     }
 
     public int getScorePoints() {
         return scorePoints;
+    }
+
+    public int getHighScore() {
+        return highScore;
     }
 
     public boolean isPowerUp() {
