@@ -52,8 +52,8 @@ public class MainMenuController {
         menuRoot.setPadding(new Insets(30));
         menuRoot.setStyle(
                 "-fx-background-color: linear-gradient(to bottom, #f6f9f0, #fdf2f6); " +
-                        "-fx-border-color: #dfebd5; " +
-                        "-fx-border-width: 6px;"
+                "-fx-border-color: #dfebd5; " +
+                "-fx-border-width: 6px;"
         );
 
         Label titleLabel = new Label("Customize Your Garden Adventure");
@@ -72,7 +72,6 @@ public class MainMenuController {
         previewBadge.setMaxSize(82, 82);
         updatePreviewBadgeStyle(previewBadge);
 
-        // --- DAY / NIGHT MODE SELECTOR ---
         Label timeLabel = new Label("Garden Time of Day");
         timeLabel.setFont(new Font("Georgia", 15));
         timeLabel.setStyle("-fx-text-fill: #6c5b68; -fx-font-weight: bold;");
@@ -117,7 +116,6 @@ public class MainMenuController {
         HBox timeBox = new HBox(14, dayButton, nightButton);
         timeBox.setAlignment(Pos.CENTER);
 
-        // --- SNAKE SKIN SELECTOR ---
         Label skinLabel = new Label("Choose Your Fairy Snake");
         skinLabel.setFont(new Font("Georgia", 15));
         skinLabel.setStyle("-fx-text-fill: #6c5b68; -fx-font-weight: bold;");
@@ -138,13 +136,13 @@ public class MainMenuController {
         playButton.setFont(new Font("Georgia", 18));
         playButton.setStyle(
                 "-fx-background-color: #ffe5ec; " +
-                        "-fx-text-fill: #5e4656; " +
-                        "-fx-border-color: #e6b8c9; " +
-                        "-fx-border-width: 2px; " +
-                        "-fx-border-radius: 20px; " +
-                        "-fx-background-radius: 20px; " +
-                        "-fx-padding: 10 30 10 30; " +
-                        "-fx-cursor: hand;"
+                "-fx-text-fill: #5e4656; " +
+                "-fx-border-color: #e6b8c9; " +
+                "-fx-border-width: 2px; " +
+                "-fx-border-radius: 20px; " +
+                "-fx-background-radius: 20px; " +
+                "-fx-padding: 10 30 10 30; " +
+                "-fx-cursor: hand;"
         );
 
         playButton.setOnAction(e -> {
@@ -170,18 +168,18 @@ public class MainMenuController {
         if (nightMode) {
             badge.setStyle(
                     "-fx-background-color: #24304a; " +
-                            "-fx-background-radius: 41px; " +
-                            "-fx-border-color: #9bb1e0; " +
-                            "-fx-border-width: 2.5px; " +
-                            "-fx-border-radius: 41px;"
+                    "-fx-background-radius: 41px; " +
+                    "-fx-border-color: #9bb1e0; " +
+                    "-fx-border-width: 2.5px; " +
+                    "-fx-border-radius: 41px;"
             );
         } else {
             badge.setStyle(
                     "-fx-background-color: #eaf6e3; " +
-                            "-fx-background-radius: 41px; " +
-                            "-fx-border-color: #c5dec0; " +
-                            "-fx-border-width: 2.5px; " +
-                            "-fx-border-radius: 41px;"
+                    "-fx-background-radius: 41px; " +
+                    "-fx-border-color: #c5dec0; " +
+                    "-fx-border-width: 2.5px; " +
+                    "-fx-border-radius: 41px;"
             );
         }
     }
@@ -190,42 +188,42 @@ public class MainMenuController {
         if (!nightMode) {
             dayBtn.setStyle(
                     "-fx-background-color: #fff9db; " +
-                            "-fx-text-fill: #5a6e54; " +
-                            "-fx-font-weight: bold; " +
-                            "-fx-border-color: #e6c875; " +
-                            "-fx-border-width: 2.5px; " +
-                            "-fx-border-radius: 16px; " +
-                            "-fx-background-radius: 16px; " +
-                            "-fx-cursor: hand;"
+                    "-fx-text-fill: #5a6e54; " +
+                    "-fx-font-weight: bold; " +
+                    "-fx-border-color: #e6c875; " +
+                    "-fx-border-width: 2.5px; " +
+                    "-fx-border-radius: 16px; " +
+                    "-fx-background-radius: 16px; " +
+                    "-fx-cursor: hand;"
             );
             nightBtn.setStyle(
                     "-fx-background-color: #ffffff; " +
-                            "-fx-text-fill: #7d7482; " +
-                            "-fx-border-color: #e6dde2; " +
-                            "-fx-border-width: 1.5px; " +
-                            "-fx-border-radius: 16px; " +
-                            "-fx-background-radius: 16px; " +
-                            "-fx-cursor: hand;"
+                    "-fx-text-fill: #7d7482; " +
+                    "-fx-border-color: #e6dde2; " +
+                    "-fx-border-width: 1.5px; " +
+                    "-fx-border-radius: 16px; " +
+                    "-fx-background-radius: 16px; " +
+                    "-fx-cursor: hand;"
             );
         } else {
             dayBtn.setStyle(
                     "-fx-background-color: #ffffff; " +
-                            "-fx-text-fill: #7d7482; " +
-                            "-fx-border-color: #e6dde2; " +
-                            "-fx-border-width: 1.5px; " +
-                            "-fx-border-radius: 16px; " +
-                            "-fx-background-radius: 16px; " +
-                            "-fx-cursor: hand;"
+                    "-fx-text-fill: #7d7482; " +
+                    "-fx-border-color: #e6dde2; " +
+                    "-fx-border-width: 1.5px; " +
+                    "-fx-border-radius: 16px; " +
+                    "-fx-background-radius: 16px; " +
+                    "-fx-cursor: hand;"
             );
             nightBtn.setStyle(
                     "-fx-background-color: #2b3552; " +
-                            "-fx-text-fill: #f3e8ff; " +
-                            "-fx-font-weight: bold; " +
-                            "-fx-border-color: #a3b4e0; " +
-                            "-fx-border-width: 2.5px; " +
-                            "-fx-border-radius: 16px; " +
-                            "-fx-background-radius: 16px; " +
-                            "-fx-cursor: hand;"
+                    "-fx-text-fill: #f3e8ff; " +
+                    "-fx-font-weight: bold; " +
+                    "-fx-border-color: #a3b4e0; " +
+                    "-fx-border-width: 2.5px; " +
+                    "-fx-border-radius: 16px; " +
+                    "-fx-background-radius: 16px; " +
+                    "-fx-cursor: hand;"
             );
         }
     }
@@ -272,18 +270,18 @@ public class MainMenuController {
     private String getCardStyle(boolean selected) {
         if (selected) {
             return "-fx-background-color: #fff8fb; " +
-                    "-fx-border-color: #d49eb6; " +
-                    "-fx-border-width: 3px; " +
-                    "-fx-border-radius: 18px; " +
-                    "-fx-background-radius: 18px; " +
-                    "-fx-cursor: hand;";
+                   "-fx-border-color: #d49eb6; " +
+                   "-fx-border-width: 3px; " +
+                   "-fx-border-radius: 18px; " +
+                   "-fx-background-radius: 18px; " +
+                   "-fx-cursor: hand;";
         }
         return "-fx-background-color: #ffffff; " +
-                "-fx-border-color: #e6dde2; " +
-                "-fx-border-width: 1.5px; " +
-                "-fx-border-radius: 18px; " +
-                "-fx-background-radius: 18px; " +
-                "-fx-cursor: hand;";
+               "-fx-border-color: #e6dde2; " +
+               "-fx-border-width: 1.5px; " +
+               "-fx-border-radius: 18px; " +
+               "-fx-background-radius: 18px; " +
+               "-fx-cursor: hand;";
     }
 
     private void launchSnake(Stage gameStage) {
@@ -308,6 +306,7 @@ public class MainMenuController {
                 gameView.gameOverLabel,
                 gameView.gameWonLabel,
                 gameView.scoreLabel,
+                gameView.highScoreLabel,
                 gameView.restartButton
         );
         gamePane.setPadding(new Insets(20));
@@ -319,6 +318,7 @@ public class MainMenuController {
         gamePane.setAlignment(gameView.gameOverLabel, Pos.TOP_CENTER);
         gamePane.setAlignment(gameView.gameWonLabel, Pos.TOP_CENTER);
         gamePane.setAlignment(gameView.scoreLabel, Pos.BOTTOM_CENTER);
+        gamePane.setAlignment(gameView.highScoreLabel, Pos.TOP_RIGHT);
         gamePane.setAlignment(gameView.restartButton, Pos.CENTER);
     }
 
@@ -342,4 +342,3 @@ public class MainMenuController {
         return Y_VALUE;
     }
 }
-
