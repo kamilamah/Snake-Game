@@ -213,7 +213,7 @@ public class GameView {
             }
         }
 
-        // Layer 3: Grass tufts, mushrooms, wildflowers, fireflies/butterflies & stars
+        // Layer 3: Grass tufts, mushrooms, wildflowers, sparkles & ladybugs
         for (int gx = 0; gx < cols; gx++) {
             for (int gy = 0; gy < rows; gy++) {
                 double px = gx * cellSize;
@@ -256,7 +256,7 @@ public class GameView {
                     gc.setFill(Color.web("#ffd166"));
                     gc.fillOval(fx - r * 0.45, fy - r * 0.45, r * 0.9, r * 0.9);
                 }
-                // Toadstool Mushrooms (bioluminescent glow at night!)
+                // Toadstool Mushrooms
                 else if (hash >= 11 && hash < 16) {
                     double mx = px + cellSize * 0.32;
                     double my = py + cellSize * 0.34;
@@ -283,7 +283,7 @@ public class GameView {
                     gc.fillOval(mx + mw * 0.42, my + mh * 0.48, mw * 0.14, mw * 0.14);
                 }
                 // Fairy Sparkles & Twinkling Night Stars
-                else if (hash >= 16 && hash < 26) {
+                else if (hash >= 16 && hash < 28) {
                     double sx = px + cellSize * (0.28 + (hash % 5) * 0.11);
                     double sy = py + cellSize * (0.28 + (hash % 4) * 0.11);
                     double glow = cellSize * (night ? 0.52 : 0.44);
@@ -296,35 +296,6 @@ public class GameView {
                     gc.fillOval(sx - star / 2, sy - star * 0.13, star, star * 0.26);
                     gc.fillOval(sx - star * 0.13, sy - star / 2, star * 0.26, star);
                     gc.fillOval(sx + star * 0.65, sy - star * 0.55, star * 0.22, star * 0.22);
-                }
-                // Butterflies by Day / Glowing Fireflies by Night
-                else if (hash == 27 || hash == 28 || hash == 29) {
-                    double bx = px + cellSize * 0.48;
-                    double by = py + cellSize * 0.48;
-
-                    if (night) {
-                        // Warm golden firefly lantern glow
-                        double halo = cellSize * 0.55;
-                        double core = cellSize * 0.14;
-                        gc.setFill(Color.web("#ffe66d", 0.30));
-                        gc.fillOval(bx - halo / 2, by - halo / 2, halo, halo);
-
-                        gc.setFill(Color.web("#fff3b0", 0.95));
-                        gc.fillOval(bx - core / 2, by - core / 2, core, core);
-                    } else {
-                        double w = cellSize * 0.18;
-                        gc.setFill(shadowCol);
-                        gc.fillOval(bx - w * 0.6, by + w * 0.9, w * 1.2, w * 0.45);
-
-                        gc.setFill(hash == 28 ? Color.web("#d8bbff", 0.9) : Color.web("#ffc6d9", 0.9));
-                        gc.fillOval(bx - w * 1.1, by - w * 0.8, w * 1.1, w * 0.95);
-                        gc.fillOval(bx + w * 0.05, by - w * 0.8, w * 1.1, w * 0.95);
-                        gc.fillOval(bx - w * 0.85, by + w * 0.05, w * 0.85, w * 0.75);
-                        gc.fillOval(bx + w * 0.05, by + w * 0.05, w * 0.85, w * 0.75);
-
-                        gc.setFill(Color.web("#6d5965"));
-                        gc.fillOval(bx - w * 0.12, by - w * 0.55, w * 0.24, w * 1.1);
-                    }
                 }
                 // Tiny Ladybugs
                 else if (hash == 30 || hash == 31) {
@@ -380,12 +351,10 @@ public class GameView {
         double outerStroke = 8 * fullScale;
         double innerOffset = 6 * fullScale;
 
-        // 1. Outer botanical frame
         gc.setStroke(night ? Color.web("#4c5c85") : Color.web("#8fb388"));
         gc.setLineWidth(outerStroke);
         gc.strokeRect(outerStroke / 2, outerStroke / 2, totalW - outerStroke, totalH - outerStroke);
 
-        // 2. Inner lace trim
         gc.setStroke(night ? Color.web("#cdb4db") : Color.web("#f7cad0"));
         gc.setLineWidth(2.5 * fullScale);
         gc.strokeRect(innerOffset, innerOffset, totalW - innerOffset * 2, totalH - innerOffset * 2);
@@ -398,7 +367,6 @@ public class GameView {
                 totalH - (innerOffset + 2 * fullScale) * 2);
         gc.setLineDashes(null);
 
-        // 3. Corner rosettes
         double[][] corners = {
                 {innerOffset + 2 * fullScale, innerOffset + 2 * fullScale},
                 {totalW - innerOffset - 2 * fullScale, innerOffset + 2 * fullScale},
@@ -422,10 +390,185 @@ public class GameView {
         }
     }
 
+    /**
+     * Draws each collectible token as a detailed pastel butterfly with distinct colors,
+     * wing patterns, and optional fairy glow based on the token type.
+     */
+    private void drawButterflyToken(Coin coin) {
+        double cellSize = game.getMultiplier() * fullScale;
+        double cx = (coin.getPos().x + 0.5) * cellSize;
+        double cy = (coin.getPos().y + 0.5) * cellSize;
+        double wingW = cellSize * 0.36;
+        double wingH = cellSize * 0.30;
+
+        boolean glowing = false;
+        Color glowColor = Color.TRANSPARENT;
+        Color upperWing = Color.web("#ff9ebb");   // Default: Rose Monarch
+        Color lowerWing = Color.web("#ffc2d4");
+        Color wingTrim = Color.web("#7a4b5c");
+        Color patternDot = Color.web("#fff8f0");
+        int patternType = 0; // 0 = Monarch spots, 1 = Swallowtail stripes, 2 = Prism gradient, 3 = Morpho shimmer, 4 = Lace rings
+
+        if (coin instanceof GoldCoin) {
+            // Glowing Sunbeam Swallowtail (15 pts)
+            glowing = true;
+            glowColor = Color.web("#ffe066", 0.55);
+            upperWing = Color.web("#ffd166");
+            lowerWing = Color.web("#ffbe3d");
+            wingTrim = Color.web("#8c5e1a");
+            patternDot = Color.web("#fffdf0");
+            patternType = 1;
+        } else if (coin instanceof RainbowCoin) {
+            // Glowing Iridescent Prism Fairy Butterfly (Speed Bonus)
+            glowing = true;
+            glowColor = Color.web("#f7aef8", 0.60);
+            upperWing = Color.web("#ffb3d9");
+            lowerWing = Color.web("#bde0fe");
+            wingTrim = Color.web("#7b5ea7");
+            patternDot = Color.web("#fff3b0");
+            patternType = 2;
+        } else if (coin instanceof BlueCoin) {
+            // Glowing Moonlit Morpho
+            glowing = true;
+            glowColor = Color.web("#90e0ef", 0.55);
+            upperWing = Color.web("#90dbf4");
+            lowerWing = Color.web("#a3c4f3");
+            wingTrim = Color.web("#3a5a8c");
+            patternDot = Color.web("#ffffff");
+            patternType = 3;
+        } else if (coin instanceof SilverCoin) {
+            // Frosted Lilac Lacewing
+            glowing = MainMenuController.isNightMode();
+            glowColor = Color.web("#e0c3fc", 0.45);
+            upperWing = Color.web("#d8bbff");
+            lowerWing = Color.web("#e8d7ff");
+            wingTrim = Color.web("#5e4b7a");
+            patternDot = Color.web("#ffffff");
+            patternType = 4;
+        }
+
+        // 1. Fairy Aura Glow (stronger for special glowing butterflies & in Night Mode)
+        if (glowing || MainMenuController.isNightMode()) {
+            Color aura = glowing ? glowColor : Color.web("#ffd6e7", 0.35);
+            RadialGradient glowGrad = new RadialGradient(
+                    0, 0, cx, cy, cellSize * 0.65,
+                    false, CycleMethod.NO_CYCLE,
+                    new Stop(0.0, aura),
+                    new Stop(0.65, aura.deriveColor(0, 1, 1, 0.35)),
+                    new Stop(1.0, Color.TRANSPARENT)
+            );
+            gc.setFill(glowGrad);
+            gc.fillOval(cx - cellSize * 0.65, cy - cellSize * 0.65, cellSize * 1.3, cellSize * 1.3);
+        }
+
+        // 2. Soft ground shadow below butterfly
+        gc.setFill(MainMenuController.isNightMode() ? nightObjectShadow : dayObjectShadow);
+        gc.fillOval(cx - wingW * 0.75, cy + wingH * 0.85, wingW * 1.5, wingH * 0.45);
+
+        // 3. Lower Hindwings
+        gc.setFill(lowerWing);
+        gc.setStroke(wingTrim);
+        gc.setLineWidth(1.1 * fullScale);
+
+        double lwW = wingW * 0.82;
+        double lwH = wingH * 0.85;
+        gc.fillOval(cx - lwW * 1.05, cy - lwH * 0.05, lwW, lwH);
+        gc.strokeOval(cx - lwW * 1.05, cy - lwH * 0.05, lwW, lwH);
+
+        gc.fillOval(cx + lwW * 0.05, cy - lwH * 0.05, lwW, lwH);
+        gc.strokeOval(cx + lwW * 0.05, cy - lwH * 0.05, lwW, lwH);
+
+        // Swallowtail tips for Gold Butterfly
+        if (patternType == 1) {
+            gc.setFill(lowerWing);
+            gc.fillOval(cx - lwW * 0.75, cy + lwH * 0.65, lwW * 0.24, lwH * 0.45);
+            gc.fillOval(cx + lwW * 0.51, cy + lwH * 0.65, lwW * 0.24, lwH * 0.45);
+        }
+
+        // 4. Upper Forewings
+        gc.setFill(upperWing);
+        gc.fillOval(cx - wingW * 1.18, cy - wingH * 0.92, wingW * 1.12, wingH * 0.98);
+        gc.strokeOval(cx - wingW * 1.18, cy - wingH * 0.92, wingW * 1.12, wingH * 0.98);
+
+        gc.fillOval(cx + wingW * 0.06, cy - wingH * 0.92, wingW * 1.12, wingH * 0.98);
+        gc.strokeOval(cx + wingW * 0.06, cy - wingH * 0.92, wingW * 1.12, wingH * 0.98);
+
+        // 5. Distinct Wing Patterns
+        if (patternType == 0) {
+            // Rose Monarch: Cream edge pearls & inner veins
+            gc.setFill(patternDot);
+            double dot = wingW * 0.16;
+            gc.fillOval(cx - wingW * 0.98, cy - wingH * 0.65, dot, dot);
+            gc.fillOval(cx + wingW * 0.82, cy - wingH * 0.65, dot, dot);
+            gc.fillOval(cx - wingW * 0.88, cy - wingH * 0.35, dot * 0.85, dot * 0.85);
+            gc.fillOval(cx + wingW * 0.74, cy - wingH * 0.35, dot * 0.85, dot * 0.85);
+            gc.fillOval(cx - lwW * 0.72, cy + lwH * 0.38, dot * 0.8, dot * 0.8);
+            gc.fillOval(cx + lwW * 0.56, cy + lwH * 0.38, dot * 0.8, dot * 0.8);
+        } else if (patternType == 1) {
+            // Gold Swallowtail: Amber tiger stripes & glowing center spots
+            gc.setStroke(Color.web("#b37414", 0.75));
+            gc.setLineWidth(1.2 * fullScale);
+            gc.strokeLine(cx - wingW * 0.35, cy - wingH * 0.75, cx - wingW * 0.65, cy - wingH * 0.35);
+            gc.strokeLine(cx + wingW * 0.35, cy - wingH * 0.75, cx + wingW * 0.65, cy - wingH * 0.35);
+            gc.setFill(patternDot);
+            gc.fillOval(cx - wingW * 0.85, cy - wingH * 0.55, wingW * 0.22, wingW * 0.22);
+            gc.fillOval(cx + wingW * 0.63, cy - wingH * 0.55, wingW * 0.22, wingW * 0.22);
+        } else if (patternType == 2) {
+            // Rainbow Fairy Butterfly: Multi-pastel inner patches & starlight sparkles
+            gc.setFill(Color.web("#e0c3fc"));
+            gc.fillOval(cx - wingW * 0.95, cy - wingH * 0.70, wingW * 0.55, wingH * 0.48);
+            gc.setFill(Color.web("#fff3b0"));
+            gc.fillOval(cx + wingW * 0.40, cy - wingH * 0.70, wingW * 0.55, wingH * 0.48);
+            gc.setFill(Color.web("#caffbf"));
+            gc.fillOval(cx - lwW * 0.80, cy + lwH * 0.15, lwW * 0.50, lwH * 0.45);
+            gc.fillOval(cx + lwW * 0.30, cy + lwH * 0.15, lwW * 0.50, lwH * 0.45);
+        } else if (patternType == 3) {
+            // Blue Morpho: Luminous sky-cyan inner sheen & silver borders
+            gc.setFill(Color.web("#caf0f8", 0.85));
+            gc.fillOval(cx - wingW * 0.92, cy - wingH * 0.72, wingW * 0.62, wingH * 0.55);
+            gc.fillOval(cx + wingW * 0.30, cy - wingH * 0.72, wingW * 0.62, wingH * 0.55);
+            gc.setFill(patternDot);
+            gc.fillOval(cx - wingW * 0.72, cy - wingH * 0.55, wingW * 0.18, wingW * 0.18);
+            gc.fillOval(cx + wingW * 0.54, cy - wingH * 0.55, wingW * 0.18, wingW * 0.18);
+        } else if (patternType == 4) {
+            // Lilac Lacewing: Delicate white lace rings
+            gc.setStroke(patternDot);
+            gc.setLineWidth(1.2 * fullScale);
+            gc.strokeOval(cx - wingW * 0.92, cy - wingH * 0.70, wingW * 0.55, wingH * 0.48);
+            gc.strokeOval(cx + wingW * 0.37, cy - wingH * 0.70, wingW * 0.55, wingH * 0.48);
+            gc.strokeOval(cx - lwW * 0.75, cy + lwH * 0.18, lwW * 0.45, lwH * 0.40);
+            gc.strokeOval(cx + lwW * 0.30, cy + lwH * 0.18, lwW * 0.45, lwH * 0.40);
+        }
+
+        // 6. Butterfly Body & Curled Antennae
+        gc.setStroke(wingTrim);
+        gc.setLineWidth(1.1 * fullScale);
+        gc.strokeLine(cx - wingW * 0.06, cy - wingH * 0.55, cx - wingW * 0.28, cy - wingH * 0.95);
+        gc.strokeLine(cx + wingW * 0.06, cy - wingH * 0.55, cx + wingW * 0.28, cy - wingH * 0.95);
+
+        gc.setFill(wingTrim);
+        gc.fillOval(cx - wingW * 0.12, cy - wingH * 0.62, wingW * 0.24, wingH * 1.25);
+
+        // 7. Floating Fairy Sparkles around Glowing Butterflies
+        if (glowing) {
+            gc.setFill(Color.web("#ffffff", 0.95));
+            double sp = cellSize * 0.13;
+            double sx1 = cx - wingW * 1.15;
+            double sy1 = cy - wingH * 0.95;
+            gc.fillOval(sx1 - sp / 2, sy1 - sp * 0.15, sp, sp * 0.3);
+            gc.fillOval(sx1 - sp * 0.15, sy1 - sp / 2, sp * 0.3, sp);
+
+            double sx2 = cx + wingW * 1.12;
+            double sy2 = cy + wingH * 0.65;
+            gc.fillOval(sx2 - sp / 2, sy2 - sp * 0.15, sp, sp * 0.3);
+            gc.fillOval(sx2 - sp * 0.15, sy2 - sp / 2, sp * 0.3, sp);
+        }
+    }
+
     public void drawGrid(Coin coin, Snake snek, Obstacle obstacle, GraphicsContext gc, boolean a, int b) {
         drawGardenBackground(gc);
 
-        gc.drawImage(coin.getImage(), (coin.getPos().x * game.getMultiplier()) * fullScale, (coin.getPos().y * game.getMultiplier()) * fullScale, game.getMultiplier() * fullScale - 3 * fullScale, game.getMultiplier() * fullScale - 3 * fullScale);
+        drawButterflyToken(coin);
 
         int bodyIndex = 0;
         for (Point point : snek.getBody()) {
@@ -457,7 +600,7 @@ public class GameView {
     private void drawGrid(Coin coin, Snake snek, GraphicsContext gc) {
         drawGardenBackground(gc);
 
-        gc.drawImage(coin.getImage(), (coin.getPos().x * game.getMultiplier()) * fullScale, (coin.getPos().y * game.getMultiplier()) * fullScale, game.getMultiplier() * fullScale - 3 * fullScale, game.getMultiplier() * fullScale - 3 * fullScale);
+        drawButterflyToken(coin);
 
         int bodyIndex = 0;
         for (Point point : snek.getBody()) {
