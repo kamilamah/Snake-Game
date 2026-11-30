@@ -27,6 +27,7 @@ public class GameView {
     public Label gameOverLabel;
     public Label gameWonLabel;
     public Label scoreLabel;
+    public Label highScoreLabel;
     public Button restartButton;
     private boolean gameOverVis = false;
     private boolean gameWonVis = false;
@@ -117,6 +118,18 @@ public class GameView {
         scoreLabel.setEffect(softTextShadow);
         scoreLabel.setVisible(true);
 
+        highScoreLabel = new Label("High Score: " + game.getHighScore());
+        highScoreLabel.setId("highScoreLabel");
+        highScoreLabel.getStylesheets().add(css);
+        highScoreLabel.setFont(new Font("Georgia", 18));
+        if (night) {
+            highScoreLabel.setStyle("-fx-text-fill: #fff3b0; -fx-font-weight: bold;");
+        } else {
+            highScoreLabel.setStyle("-fx-text-fill: #6b4e60; -fx-font-weight: bold;");
+        }
+        highScoreLabel.setEffect(softTextShadow);
+        highScoreLabel.setVisible(true);
+
         restartButton = new Button("Restart");
         restartButton.setId("restartButton");
         restartButton.getStylesheets().add(css);
@@ -172,6 +185,7 @@ public class GameView {
 
         gameOverLabel.setFont(new Font("Georgia", 28 * fullScale));
         gameWonLabel.setFont(new Font("Georgia", 28 * fullScale));
+        highScoreLabel.setFont(new Font("Georgia", 18 * fullScale));
         drawGrid(coin, snek, obstacle, gc, false, 0);
     }
 
@@ -191,7 +205,6 @@ public class GameView {
         Color bladeLight = night ? nightGrassBladeLight : dayGrassBladeLight;
         Color shadowCol = night ? nightObjectShadow : dayObjectShadow;
 
-        // Layer 1: Base meadow tiles
         for (int gx = 0; gx < cols; gx++) {
             for (int gy = 0; gy < rows; gy++) {
                 double px = gx * cellSize;
@@ -202,7 +215,6 @@ public class GameView {
 
                 int hash = Math.abs((gx * 73856093) ^ (gy * 19349663)) % 100;
 
-                // Layer 2: Organic shaded moss & moonlit/sunlit patches
                 if (hash < 18) {
                     gc.setFill(patchA);
                     gc.fillOval(px - cellSize * 0.2, py - cellSize * 0.1, cellSize * 1.4, cellSize * 1.2);
@@ -213,7 +225,6 @@ public class GameView {
             }
         }
 
-        // Layer 3: Grass tufts, mushrooms, wildflowers, sparkles & ladybugs
         for (int gx = 0; gx < cols; gx++) {
             for (int gy = 0; gy < rows; gy++) {
                 double px = gx * cellSize;
@@ -232,7 +243,6 @@ public class GameView {
                     gc.strokeLine(bx + cellSize * 0.12, by, bx + cellSize * 0.22, by - cellSize * 0.16);
                 }
 
-                // Wildflowers
                 if (hash < 11) {
                     Color petalColor = flowerPetals[hash % flowerPetals.length];
                     double fx = px + cellSize * 0.50;
@@ -255,9 +265,7 @@ public class GameView {
 
                     gc.setFill(Color.web("#ffd166"));
                     gc.fillOval(fx - r * 0.45, fy - r * 0.45, r * 0.9, r * 0.9);
-                }
-                // Toadstool Mushrooms
-                else if (hash >= 11 && hash < 16) {
+                } else if (hash >= 11 && hash < 16) {
                     double mx = px + cellSize * 0.32;
                     double my = py + cellSize * 0.34;
                     double mw = cellSize * 0.38;
@@ -281,9 +289,7 @@ public class GameView {
                     gc.fillOval(mx + mw * 0.22, my + mh * 0.25, mw * 0.16, mw * 0.16);
                     gc.fillOval(mx + mw * 0.58, my + mh * 0.20, mw * 0.18, mw * 0.18);
                     gc.fillOval(mx + mw * 0.42, my + mh * 0.48, mw * 0.14, mw * 0.14);
-                }
-                // Fairy Sparkles & Twinkling Night Stars
-                else if (hash >= 16 && hash < 28) {
+                } else if (hash >= 16 && hash < 28) {
                     double sx = px + cellSize * (0.28 + (hash % 5) * 0.11);
                     double sy = py + cellSize * (0.28 + (hash % 4) * 0.11);
                     double glow = cellSize * (night ? 0.52 : 0.44);
@@ -296,9 +302,7 @@ public class GameView {
                     gc.fillOval(sx - star / 2, sy - star * 0.13, star, star * 0.26);
                     gc.fillOval(sx - star * 0.13, sy - star / 2, star * 0.26, star);
                     gc.fillOval(sx + star * 0.65, sy - star * 0.55, star * 0.22, star * 0.22);
-                }
-                // Tiny Ladybugs
-                else if (hash == 30 || hash == 31) {
+                } else if (hash == 30 || hash == 31) {
                     double lx = px + cellSize * 0.42;
                     double ly = py + cellSize * 0.42;
                     double lw = cellSize * 0.22;
@@ -317,7 +321,6 @@ public class GameView {
             }
         }
 
-        // Layer 4: Sunlit glow (Day) vs. Silver Moonlight & Deep Twilight Vignette (Night)
         RadialGradient atmosphereVignette;
         if (night) {
             atmosphereVignette = new RadialGradient(
@@ -343,7 +346,6 @@ public class GameView {
         gc.setFill(atmosphereVignette);
         gc.fillRect(0, 0, totalW, totalH);
 
-        // Layer 5: Complimentary Cottagecore Fairy-Garden Border
         drawGardenBorder(gc, totalW, totalH, night);
     }
 
@@ -390,10 +392,6 @@ public class GameView {
         }
     }
 
-    /**
-     * Draws each collectible token as a detailed pastel butterfly with distinct colors,
-     * wing patterns, and optional fairy glow based on the token type.
-     */
     private void drawButterflyToken(Coin coin) {
         double cellSize = game.getMultiplier() * fullScale;
         double cx = (coin.getPos().x + 0.5) * cellSize;
@@ -403,14 +401,13 @@ public class GameView {
 
         boolean glowing = false;
         Color glowColor = Color.TRANSPARENT;
-        Color upperWing = Color.web("#ff9ebb");   // Default: Rose Monarch
+        Color upperWing = Color.web("#ff9ebb");
         Color lowerWing = Color.web("#ffc2d4");
         Color wingTrim = Color.web("#7a4b5c");
         Color patternDot = Color.web("#fff8f0");
-        int patternType = 0; // 0 = Monarch spots, 1 = Swallowtail stripes, 2 = Prism gradient, 3 = Morpho shimmer, 4 = Lace rings
+        int patternType = 0;
 
         if (coin instanceof GoldCoin) {
-            // Glowing Sunbeam Swallowtail (15 pts)
             glowing = true;
             glowColor = Color.web("#ffe066", 0.55);
             upperWing = Color.web("#ffd166");
@@ -419,7 +416,6 @@ public class GameView {
             patternDot = Color.web("#fffdf0");
             patternType = 1;
         } else if (coin instanceof RainbowCoin) {
-            // Glowing Iridescent Prism Fairy Butterfly (Speed Bonus)
             glowing = true;
             glowColor = Color.web("#f7aef8", 0.60);
             upperWing = Color.web("#ffb3d9");
@@ -428,7 +424,6 @@ public class GameView {
             patternDot = Color.web("#fff3b0");
             patternType = 2;
         } else if (coin instanceof BlueCoin) {
-            // Glowing Moonlit Morpho
             glowing = true;
             glowColor = Color.web("#90e0ef", 0.55);
             upperWing = Color.web("#90dbf4");
@@ -437,7 +432,6 @@ public class GameView {
             patternDot = Color.web("#ffffff");
             patternType = 3;
         } else if (coin instanceof SilverCoin) {
-            // Frosted Lilac Lacewing
             glowing = MainMenuController.isNightMode();
             glowColor = Color.web("#e0c3fc", 0.45);
             upperWing = Color.web("#d8bbff");
@@ -447,7 +441,6 @@ public class GameView {
             patternType = 4;
         }
 
-        // 1. Fairy Aura Glow (stronger for special glowing butterflies & in Night Mode)
         if (glowing || MainMenuController.isNightMode()) {
             Color aura = glowing ? glowColor : Color.web("#ffd6e7", 0.35);
             RadialGradient glowGrad = new RadialGradient(
@@ -461,11 +454,9 @@ public class GameView {
             gc.fillOval(cx - cellSize * 0.65, cy - cellSize * 0.65, cellSize * 1.3, cellSize * 1.3);
         }
 
-        // 2. Soft ground shadow below butterfly
         gc.setFill(MainMenuController.isNightMode() ? nightObjectShadow : dayObjectShadow);
         gc.fillOval(cx - wingW * 0.75, cy + wingH * 0.85, wingW * 1.5, wingH * 0.45);
 
-        // 3. Lower Hindwings
         gc.setFill(lowerWing);
         gc.setStroke(wingTrim);
         gc.setLineWidth(1.1 * fullScale);
@@ -478,14 +469,12 @@ public class GameView {
         gc.fillOval(cx + lwW * 0.05, cy - lwH * 0.05, lwW, lwH);
         gc.strokeOval(cx + lwW * 0.05, cy - lwH * 0.05, lwW, lwH);
 
-        // Swallowtail tips for Gold Butterfly
         if (patternType == 1) {
             gc.setFill(lowerWing);
             gc.fillOval(cx - lwW * 0.75, cy + lwH * 0.65, lwW * 0.24, lwH * 0.45);
             gc.fillOval(cx + lwW * 0.51, cy + lwH * 0.65, lwW * 0.24, lwH * 0.45);
         }
 
-        // 4. Upper Forewings
         gc.setFill(upperWing);
         gc.fillOval(cx - wingW * 1.18, cy - wingH * 0.92, wingW * 1.12, wingH * 0.98);
         gc.strokeOval(cx - wingW * 1.18, cy - wingH * 0.92, wingW * 1.12, wingH * 0.98);
@@ -493,9 +482,7 @@ public class GameView {
         gc.fillOval(cx + wingW * 0.06, cy - wingH * 0.92, wingW * 1.12, wingH * 0.98);
         gc.strokeOval(cx + wingW * 0.06, cy - wingH * 0.92, wingW * 1.12, wingH * 0.98);
 
-        // 5. Distinct Wing Patterns
         if (patternType == 0) {
-            // Rose Monarch: Cream edge pearls & inner veins
             gc.setFill(patternDot);
             double dot = wingW * 0.16;
             gc.fillOval(cx - wingW * 0.98, cy - wingH * 0.65, dot, dot);
@@ -505,7 +492,6 @@ public class GameView {
             gc.fillOval(cx - lwW * 0.72, cy + lwH * 0.38, dot * 0.8, dot * 0.8);
             gc.fillOval(cx + lwW * 0.56, cy + lwH * 0.38, dot * 0.8, dot * 0.8);
         } else if (patternType == 1) {
-            // Gold Swallowtail: Amber tiger stripes & glowing center spots
             gc.setStroke(Color.web("#b37414", 0.75));
             gc.setLineWidth(1.2 * fullScale);
             gc.strokeLine(cx - wingW * 0.35, cy - wingH * 0.75, cx - wingW * 0.65, cy - wingH * 0.35);
@@ -514,7 +500,6 @@ public class GameView {
             gc.fillOval(cx - wingW * 0.85, cy - wingH * 0.55, wingW * 0.22, wingW * 0.22);
             gc.fillOval(cx + wingW * 0.63, cy - wingH * 0.55, wingW * 0.22, wingW * 0.22);
         } else if (patternType == 2) {
-            // Rainbow Fairy Butterfly: Multi-pastel inner patches & starlight sparkles
             gc.setFill(Color.web("#e0c3fc"));
             gc.fillOval(cx - wingW * 0.95, cy - wingH * 0.70, wingW * 0.55, wingH * 0.48);
             gc.setFill(Color.web("#fff3b0"));
@@ -523,7 +508,6 @@ public class GameView {
             gc.fillOval(cx - lwW * 0.80, cy + lwH * 0.15, lwW * 0.50, lwH * 0.45);
             gc.fillOval(cx + lwW * 0.30, cy + lwH * 0.15, lwW * 0.50, lwH * 0.45);
         } else if (patternType == 3) {
-            // Blue Morpho: Luminous sky-cyan inner sheen & silver borders
             gc.setFill(Color.web("#caf0f8", 0.85));
             gc.fillOval(cx - wingW * 0.92, cy - wingH * 0.72, wingW * 0.62, wingH * 0.55);
             gc.fillOval(cx + wingW * 0.30, cy - wingH * 0.72, wingW * 0.62, wingH * 0.55);
@@ -531,7 +515,6 @@ public class GameView {
             gc.fillOval(cx - wingW * 0.72, cy - wingH * 0.55, wingW * 0.18, wingW * 0.18);
             gc.fillOval(cx + wingW * 0.54, cy - wingH * 0.55, wingW * 0.18, wingW * 0.18);
         } else if (patternType == 4) {
-            // Lilac Lacewing: Delicate white lace rings
             gc.setStroke(patternDot);
             gc.setLineWidth(1.2 * fullScale);
             gc.strokeOval(cx - wingW * 0.92, cy - wingH * 0.70, wingW * 0.55, wingH * 0.48);
@@ -540,7 +523,6 @@ public class GameView {
             gc.strokeOval(cx + lwW * 0.30, cy + lwH * 0.18, lwW * 0.45, lwH * 0.40);
         }
 
-        // 6. Butterfly Body & Curled Antennae
         gc.setStroke(wingTrim);
         gc.setLineWidth(1.1 * fullScale);
         gc.strokeLine(cx - wingW * 0.06, cy - wingH * 0.55, cx - wingW * 0.28, cy - wingH * 0.95);
@@ -549,7 +531,6 @@ public class GameView {
         gc.setFill(wingTrim);
         gc.fillOval(cx - wingW * 0.12, cy - wingH * 0.62, wingW * 0.24, wingH * 1.25);
 
-        // 7. Floating Fairy Sparkles around Glowing Butterflies
         if (glowing) {
             gc.setFill(Color.web("#ffffff", 0.95));
             double sp = cellSize * 0.13;
@@ -698,6 +679,7 @@ public class GameView {
 
     public void updateScoreLabel() {
         scoreLabel.setText("Score: " + game.getScorePoints());
+        highScoreLabel.setText("High Score: " + game.getHighScore());
     }
 
     public void resetTurns() {
