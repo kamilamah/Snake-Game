@@ -8,6 +8,7 @@ import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.effect.DropShadow;
 import javafx.scene.image.Image;
+import javafx.scene.image.ImageView;
 import javafx.scene.input.KeyCode;
 import javafx.scene.paint.Color;
 import javafx.scene.paint.CycleMethod;
@@ -18,6 +19,9 @@ import javafx.stage.Screen;
 import javafx.stage.Stage;
 
 import java.awt.*;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.Map;
 
 public class GameView {
 
@@ -39,6 +43,10 @@ public class GameView {
     private boolean fullsize = false;
     private int[][] turnArray = new int[MainMenuController.getxValue()][MainMenuController.getyValue()];
 
+    // Sprite rotation cache for silky-smooth 60+ FPS rendering
+    private final Map<String, Image> spriteCache = new HashMap<>();
+    private Snake cachedSnakeRef = null;
+
     // Day Mode Palette (Pastel Cottagecore Sunlit Meadow)
     private final Color dayGrassLight = Color.web("#eaf6e3");
     private final Color dayGrassDark = Color.web("#dff0d5");
@@ -57,7 +65,6 @@ public class GameView {
     private final Color nightGrassBladeLight = Color.web("#516d96");
     private final Color nightObjectShadow = Color.web("#0d1321", 0.45);
 
-    // Softer background flower colors so collectible butterflies pop in the foreground
     private final Color[] flowerPetals = {
             Color.web("#ffc8dd", 0.72),
             Color.web("#e0c3fc", 0.72),
@@ -188,6 +195,136 @@ public class GameView {
         gameWonLabel.setFont(new Font("Georgia", 28 * fullScale));
         highScoreLabel.setFont(new Font("Georgia", 18 * fullScale));
         drawGrid(coin, snek, obstacle, gc, false, 0);
+    }
+
+    private Image getRotatedSprite(Snake snek, String partKey, ImageView view, double angle) {
+        if (cachedSnakeRef != snek) {
+            spriteCache.clear();
+            cachedSnakeRef = snek;
+        }
+        String cacheKey = partKey + "_" + (int) angle;
+        Image cached = spriteCache.get(cacheKey);
+        if (cached != null) {
+            return cached;
+        }
+        view.setRotate(angle);
+        SnapshotParameters params = new SnapshotParameters();
+        params.setFill(Color.TRANSPARENT);
+        Image rotated = view.snapshot(params, null);
+        spriteCache.put(cacheKey, rotated);
+        return rotated;
+    }
+
+    /**
+     * Renders the snake smoothly gliding between previous and current grid cells.
+     */
+    public void drawSmoothGrid(Coin coin, Snake snek, Point prevHead, ArrayList<Point> prevBody, double progress, Obstacle obstacle) {
+        drawGardenBackground(gc);
+        drawButterflyToken(coin);
+
+        ArrayList<Point> currBody = snek.getBody();
+        double cellSize = game.getMultiplier() * fullScale;
+
+        // Draw smooth body segments from tail to neck
+        for (int i = 0; i < currBody.size(); i++) {
+            Point currPt = currBody.get(i);
+            Point prevPt;
+
+            if (prevBody != null && prevBody.size() == currBody.size()) {
+                prevPt = prevBody.get(i);
+            } else if (prevBody != null && prevBody.size() > 0) {
+                int mappedIdx = Math.max(0, i - (currBody.size() - prevBody.size()));
+                prevPt = prevBody.get(mappedIdx);
+            } else {
+                prevPt = currPt;
+            }
+
+            double interpX = lerpGridCoord(prevPt.x, currPt.x, progress);
+            double interpY = lerpGridCoord(prevPt.y, currPt.y, progress);
+
+            drawSmoothSegment(snek, currBody, i, interpX, interpY, cellSize);
+        }
+
+        // Draw smooth head gliding from prevHead -> snek.getHead()
+        Point currHead = snek.getHead();
+        Point startHead = (prevHead != null) ? prevHead : currHead;
+        double headX = lerpGridCoord(startHead.x, currHead.x, progress);
+        double headY = lerpGridCoord(startHead.y, currHead.y, progress);
+
+        Image headImg = getRotatedSprite(snek, "head", snek.getImageViewHead(), snek.getSnakeDir());
+        gc.drawImage(headImg, headX * cellSize, headY * cellSize, cellSize, cellSize);
+
+        // Draw rounded garden pebbles for obstacles
+        boolean night = MainMenuController.isNightMode();
+        Color shadowCol = night ? nightObjectShadow : dayObjectShadow;
+
+        for (Point point : obstacle.getObstacles()) {
+            double ox = point.x * cellSize;
+            double oy = point.y * cellSize;
+
+            gc.setFill(shadowCol);
+            gc.fillRoundRect(ox + 2 * fullScale, oy + 3 * fullScale, cellSize - 2 * fullScale, cellSize - 2 * fullScale, 12 * fullScale, 12 * fullScale);
+
+            gc.setFill(night ? Color.web("#6c7a9c") : Color.web("#b5aca0"));
+            gc.fillRoundRect(ox + 1 * fullScale, oy + 1 * fullScale, cellSize - 2 * fullScale, cellSize - 2 * fullScale, 12 * fullScale, 12 * fullScale);
+
+            gc.setFill(night ? Color.web("#94a3b8") : Color.web("#cfc7bc"));
+            gc.fillOval(ox + cellSize * 0.2, oy + cellSize * 0.18, cellSize * 0.45, cellSize * 0.25);
+        }
+    }
+
+    private double lerpGridCoord(int from, int to, double t) {
+        // Handle edge-wrap cleanly without zipping across the whole screen
+        if (Math.abs(to - from) > 1) {
+            return to;
+        }
+        return from + (to - from) * t;
+    }
+
+    private void drawSmoothSegment(Snake snek, ArrayList<Point> body, int index, double gx, double gy, double cellSize) {
+        Image segmentImg;
+
+        if (body.size() <= 1) {
+            segmentImg = getRotatedSprite(snek, "tail", snek.getImageViewTail(), snek.getSnakeDir());
+        } else if (index == 0) {
+            int rotateTail;
+            Point p0 = body.get(0);
+            Point p1 = body.get(1);
+            if (p1.x == p0.x && p1.y == p0.y - 1) {
+                rotateTail = 0;
+            } else if (p1.x == p0.x && p1.y == p0.y + 1) {
+                rotateTail = 180;
+            } else if (p1.x == p0.x - 1 && p1.y == p0.y) {
+                rotateTail = 270;
+            } else {
+                rotateTail = 90;
+            }
+            segmentImg = getRotatedSprite(snek, "tail", snek.getImageViewTail(), rotateTail);
+        } else {
+            Point prevSeg = body.get(index - 1);
+            Point currSeg = body.get(index);
+            Point nextSeg = (index + 1 < body.size()) ? body.get(index + 1) : snek.getHead();
+
+            double angle = computeBodySegmentAngle(prevSeg, currSeg, nextSeg);
+            segmentImg = getRotatedSprite(snek, "body", snek.getImageViewBody(), angle);
+        }
+
+        // Overlap by 1px so adjacent interpolated segments never show a hairline seam
+        double pad = 0.6 * fullScale;
+        gc.drawImage(segmentImg, gx * cellSize - pad, gy * cellSize - pad, cellSize + pad * 2, cellSize + pad * 2);
+    }
+
+    private double computeBodySegmentAngle(Point prev, Point curr, Point next) {
+        if (curr.y == next.y && curr.x != next.x) {
+            return 270;
+        }
+        if (curr.x == next.x && curr.y != next.y) {
+            return 0;
+        }
+        if (prev.y == curr.y) {
+            return 270;
+        }
+        return 0;
     }
 
     private void drawGardenBackground(GraphicsContext gc) {
@@ -392,11 +529,6 @@ public class GameView {
         }
     }
 
-    /**
-     * Draws each collectible butterfly token with a crisp sticker outline,
-     * vibrant pastel colors, distinct wing patterns, and fairy aura so it
-     * stands out cleanly from the background.
-     */
     private void drawButterflyToken(Coin coin) {
         double cellSize = game.getMultiplier() * fullScale;
         double cx = (coin.getPos().x + 0.5) * cellSize;
@@ -406,7 +538,7 @@ public class GameView {
 
         boolean glowing = false;
         Color glowColor = Color.TRANSPARENT;
-        Color upperWing = Color.web("#ff7aa2");   // Rich Pastel Rose Monarch
+        Color upperWing = Color.web("#ff7aa2");
         Color lowerWing = Color.web("#ffa6c1");
         Color wingTrim = Color.web("#592e3e");
         Color patternDot = Color.web("#fffdf7");
@@ -415,7 +547,7 @@ public class GameView {
         if (coin instanceof GoldCoin) {
             glowing = true;
             glowColor = Color.web("#ffd60a", 0.72);
-            upperWing = Color.web("#ffc300");     // Radiant Marigold Swallowtail
+            upperWing = Color.web("#ffc300");
             lowerWing = Color.web("#ffd60a");
             wingTrim = Color.web("#663d00");
             patternDot = Color.web("#ffffff");
@@ -423,7 +555,7 @@ public class GameView {
         } else if (coin instanceof RainbowCoin) {
             glowing = true;
             glowColor = Color.web("#f7aef8", 0.78);
-            upperWing = Color.web("#ff8fab");     // Vivid Prism Fairy Butterfly
+            upperWing = Color.web("#ff8fab");
             lowerWing = Color.web("#90dbf4");
             wingTrim = Color.web("#4a2c6b");
             patternDot = Color.web("#fff3b0");
@@ -431,7 +563,7 @@ public class GameView {
         } else if (coin instanceof BlueCoin) {
             glowing = true;
             glowColor = Color.web("#48cae4", 0.75);
-            upperWing = Color.web("#4cc9f0");     // Luminous Sky Morpho
+            upperWing = Color.web("#4cc9f0");
             lowerWing = Color.web("#72efdd");
             wingTrim = Color.web("#1d3557");
             patternDot = Color.web("#ffffff");
@@ -439,14 +571,13 @@ public class GameView {
         } else if (coin instanceof SilverCoin) {
             glowing = true;
             glowColor = Color.web("#d8bbff", 0.65);
-            upperWing = Color.web("#c77dff");     // Vibrant Orchid Lacewing
+            upperWing = Color.web("#c77dff");
             lowerWing = Color.web("#e0aaff");
             wingTrim = Color.web("#3c096c");
             patternDot = Color.web("#ffffff");
             patternType = 4;
         }
 
-        // 1. Bright Radiant Halo Behind Every Collectible Butterfly
         Color aura = glowing ? glowColor : Color.web("#fff8e7", 0.75);
         RadialGradient glowGrad = new RadialGradient(
                 0, 0, cx, cy, cellSize * 0.75,
@@ -458,14 +589,12 @@ public class GameView {
         gc.setFill(glowGrad);
         gc.fillOval(cx - cellSize * 0.75, cy - cellSize * 0.75, cellSize * 1.5, cellSize * 1.5);
 
-        // 2. Crisp Ground Drop Shadow for Depth Separation
         gc.setFill(Color.web("#1e293b", MainMenuController.isNightMode() ? 0.55 : 0.28));
         gc.fillOval(cx - wingW * 0.85, cy + wingH * 0.82, wingW * 1.7, wingH * 0.52);
 
         double lwW = wingW * 0.84;
         double lwH = wingH * 0.86;
 
-        // 3. White "Sticker" Backplate Rim (separates butterfly edges cleanly from grass)
         gc.setStroke(Color.web("#ffffff", 0.92));
         gc.setLineWidth(3.4 * fullScale);
         gc.strokeOval(cx - lwW * 1.05, cy - lwH * 0.05, lwW, lwH);
@@ -473,7 +602,6 @@ public class GameView {
         gc.strokeOval(cx - wingW * 1.18, cy - wingH * 0.92, wingW * 1.12, wingH * 0.98);
         gc.strokeOval(cx + wingW * 0.06, cy - wingH * 0.92, wingW * 1.12, wingH * 0.98);
 
-        // 4. Lower Hindwings
         gc.setFill(lowerWing);
         gc.setStroke(wingTrim);
         gc.setLineWidth(1.6 * fullScale);
@@ -484,7 +612,6 @@ public class GameView {
         gc.fillOval(cx + lwW * 0.05, cy - lwH * 0.05, lwW, lwH);
         gc.strokeOval(cx + lwW * 0.05, cy - lwH * 0.05, lwW, lwH);
 
-        // Swallowtail tips for Gold Butterfly
         if (patternType == 1) {
             gc.setFill(lowerWing);
             gc.fillOval(cx - lwW * 0.75, cy + lwH * 0.65, lwW * 0.26, lwH * 0.48);
@@ -493,7 +620,6 @@ public class GameView {
             gc.strokeOval(cx + lwW * 0.49, cy + lwH * 0.65, lwW * 0.26, lwH * 0.48);
         }
 
-        // 5. Upper Forewings
         gc.setFill(upperWing);
         gc.fillOval(cx - wingW * 1.18, cy - wingH * 0.92, wingW * 1.12, wingH * 0.98);
         gc.strokeOval(cx - wingW * 1.18, cy - wingH * 0.92, wingW * 1.12, wingH * 0.98);
@@ -501,9 +627,7 @@ public class GameView {
         gc.fillOval(cx + wingW * 0.06, cy - wingH * 0.92, wingW * 1.12, wingH * 0.98);
         gc.strokeOval(cx + wingW * 0.06, cy - wingH * 0.92, wingW * 1.12, wingH * 0.98);
 
-        // 6. Distinct Wing Patterns
         if (patternType == 0) {
-            // Rose Monarch: Cream edge pearls & inner veins
             gc.setFill(patternDot);
             double dot = wingW * 0.18;
             gc.fillOval(cx - wingW * 0.98, cy - wingH * 0.65, dot, dot);
@@ -513,7 +637,6 @@ public class GameView {
             gc.fillOval(cx - lwW * 0.72, cy + lwH * 0.38, dot * 0.85, dot * 0.85);
             gc.fillOval(cx + lwW * 0.54, cy + lwH * 0.38, dot * 0.85, dot * 0.85);
         } else if (patternType == 1) {
-            // Gold Swallowtail: Amber tiger stripes & glowing center spots
             gc.setStroke(Color.web("#8c5200", 0.85));
             gc.setLineWidth(1.4 * fullScale);
             gc.strokeLine(cx - wingW * 0.35, cy - wingH * 0.75, cx - wingW * 0.65, cy - wingH * 0.35);
@@ -522,7 +645,6 @@ public class GameView {
             gc.fillOval(cx - wingW * 0.85, cy - wingH * 0.55, wingW * 0.24, wingW * 0.24);
             gc.fillOval(cx + wingW * 0.61, cy - wingH * 0.55, wingW * 0.24, wingW * 0.24);
         } else if (patternType == 2) {
-            // Rainbow Fairy Butterfly: Multi-pastel inner patches
             gc.setFill(Color.web("#c77dff"));
             gc.fillOval(cx - wingW * 0.95, cy - wingH * 0.70, wingW * 0.55, wingH * 0.48);
             gc.setFill(Color.web("#ffe066"));
@@ -531,7 +653,6 @@ public class GameView {
             gc.fillOval(cx - lwW * 0.80, cy + lwH * 0.15, lwW * 0.50, lwH * 0.45);
             gc.fillOval(cx + lwW * 0.30, cy + lwH * 0.15, lwW * 0.50, lwH * 0.45);
         } else if (patternType == 3) {
-            // Blue Morpho: Luminous sky-cyan inner sheen
             gc.setFill(Color.web("#caf0f8", 0.92));
             gc.fillOval(cx - wingW * 0.92, cy - wingH * 0.72, wingW * 0.62, wingH * 0.55);
             gc.fillOval(cx + wingW * 0.30, cy - wingH * 0.72, wingW * 0.62, wingH * 0.55);
@@ -539,7 +660,6 @@ public class GameView {
             gc.fillOval(cx - wingW * 0.72, cy - wingH * 0.55, wingW * 0.20, wingW * 0.20);
             gc.fillOval(cx + wingW * 0.52, cy - wingH * 0.55, wingW * 0.20, wingW * 0.20);
         } else if (patternType == 4) {
-            // Lilac Lacewing: Crisp white lace rings
             gc.setStroke(patternDot);
             gc.setLineWidth(1.5 * fullScale);
             gc.strokeOval(cx - wingW * 0.92, cy - wingH * 0.70, wingW * 0.55, wingH * 0.48);
@@ -548,7 +668,6 @@ public class GameView {
             gc.strokeOval(cx + lwW * 0.30, cy + lwH * 0.18, lwW * 0.45, lwH * 0.40);
         }
 
-        // 7. Butterfly Body & Curled Antennae
         gc.setStroke(wingTrim);
         gc.setLineWidth(1.4 * fullScale);
         gc.strokeLine(cx - wingW * 0.06, cy - wingH * 0.55, cx - wingW * 0.30, cy - wingH * 0.98);
@@ -557,7 +676,6 @@ public class GameView {
         gc.setFill(wingTrim);
         gc.fillOval(cx - wingW * 0.14, cy - wingH * 0.65, wingW * 0.28, wingH * 1.30);
 
-        // 8. Bright Starlight Sparkles around All Collectible Butterflies
         gc.setFill(Color.web("#ffffff", 0.98));
         double sp = cellSize * (glowing ? 0.18 : 0.13);
         double sx1 = cx - wingW * 1.15;
@@ -572,98 +690,11 @@ public class GameView {
     }
 
     public void drawGrid(Coin coin, Snake snek, Obstacle obstacle, GraphicsContext gc, boolean a, int b) {
-        drawGardenBackground(gc);
-
-        drawButterflyToken(coin);
-
-        int bodyIndex = 0;
-        for (Point point : snek.getBody()) {
-            drawBody(snek, point, bodyIndex);
-            bodyIndex++;
-        }
-
-        drawHead(snek);
-
-        boolean night = MainMenuController.isNightMode();
-        Color shadowCol = night ? nightObjectShadow : dayObjectShadow;
-
-        for (Point point : obstacle.getObstacles()) {
-            double ox = point.x * game.getMultiplier() * fullScale;
-            double oy = point.y * game.getMultiplier() * fullScale;
-            double os = game.getMultiplier() * fullScale;
-
-            gc.setFill(shadowCol);
-            gc.fillRoundRect(ox + 2 * fullScale, oy + 3 * fullScale, os - 2 * fullScale, os - 2 * fullScale, 12 * fullScale, 12 * fullScale);
-
-            gc.setFill(night ? Color.web("#6c7a9c") : Color.web("#b5aca0"));
-            gc.fillRoundRect(ox + 1 * fullScale, oy + 1 * fullScale, os - 2 * fullScale, os - 2 * fullScale, 12 * fullScale, 12 * fullScale);
-
-            gc.setFill(night ? Color.web("#94a3b8") : Color.web("#cfc7bc"));
-            gc.fillOval(ox + os * 0.2, oy + os * 0.18, os * 0.45, os * 0.25);
-        }
+        drawSmoothGrid(coin, snek, snek.getHead(), snek.getBody(), 1.0, obstacle);
     }
 
     private void drawGrid(Coin coin, Snake snek, GraphicsContext gc) {
-        drawGardenBackground(gc);
-
-        drawButterflyToken(coin);
-
-        int bodyIndex = 0;
-        for (Point point : snek.getBody()) {
-            drawBody(snek, point, bodyIndex);
-            bodyIndex++;
-        }
-
-        drawHead(snek);
-    }
-
-    private void drawHead(Snake snek) {
-        snek.getImageViewHead().setRotate(snek.getSnakeDir());
-        SnapshotParameters params = new SnapshotParameters();
-        params.setFill(Color.TRANSPARENT);
-        Image rotatedImage = snek.getImageViewHead().snapshot(params, null);
-        gc.drawImage(rotatedImage, (snek.getHead().x * game.getMultiplier()) * fullScale, (snek.getHead().y * game.getMultiplier()) * fullScale, game.getMultiplier() * fullScale * fullScale, game.getMultiplier() * fullScale * fullScale);
-    }
-
-    private void drawBody(Snake snek, Point point, int index) {
-        Image rotatedImage;
-        if (snek.getBody().size() <= 1) {
-            snek.getImageViewTail().setRotate(snek.getSnakeDir());
-            SnapshotParameters params = new SnapshotParameters();
-            params.setFill(Color.TRANSPARENT);
-            rotatedImage = snek.getImageViewTail().snapshot(params, null);
-        } else if (index == 0) {
-            int rotateTail;
-            if (snek.getBody().get(1).getX() == snek.getBody().get(0).getX() && snek.getBody().get(1).getY() == snek.getBody().get(0).getY() - 1) {
-                rotateTail = 0;
-            } else if (snek.getBody().get(1).getX() == snek.getBody().get(0).getX() && snek.getBody().get(1).getY() == snek.getBody().get(0).getY() + 1) {
-                rotateTail = 180;
-            } else if (snek.getBody().get(1).getX() == snek.getBody().get(0).getX() - 1 && snek.getBody().get(1).getY() == snek.getBody().get(0).getY()) {
-                rotateTail = 270;
-            } else {
-                rotateTail = 90;
-            }
-            snek.getImageViewTail().setRotate(rotateTail);
-            SnapshotParameters params = new SnapshotParameters();
-            params.setFill(Color.TRANSPARENT);
-            rotatedImage = snek.getImageViewTail().snapshot(params, null);
-        } else if (index > 0 && (turnArray[(int) snek.getBody().get(index).getX()][(int) snek.getBody().get(index).getY()] != 0)) {
-            snek.getImageViewTurn().setRotate(90 * turnArray[(int) snek.getBody().get(index).getX()][(int) snek.getBody().get(index).getY()]);
-            SnapshotParameters params = new SnapshotParameters();
-            params.setFill(Color.TRANSPARENT);
-            rotatedImage = snek.getImageViewTurn().snapshot(params, null);
-        } else {
-            snek.getImageViewBody().setRotate(snek.getBodyDir(index));
-            SnapshotParameters params = new SnapshotParameters();
-            params.setFill(Color.TRANSPARENT);
-            rotatedImage = snek.getImageViewBody().snapshot(params, null);
-        }
-
-        if (turnArray[(int) snek.getBody().get(0).getX()][(int) snek.getBody().get(0).getY()] != 0) {
-            turnArray[(int) snek.getBody().get(0).getX()][(int) snek.getBody().get(0).getY()] = 0;
-        }
-
-        gc.drawImage(rotatedImage, (point.x * game.getMultiplier()) * fullScale, (point.y * game.getMultiplier()) * fullScale, game.getMultiplier() * fullScale * fullScale, game.getMultiplier() * fullScale * fullScale);
+        drawSmoothGrid(coin, snek, snek.getHead(), snek.getBody(), 1.0, new Obstacle(game.getWidth(), game.getHeight()));
     }
 
     public void turnDir(Snake snek) {
