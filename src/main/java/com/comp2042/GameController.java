@@ -17,16 +17,13 @@ public class GameController {
     private GameView gameView;
     private Game game;
     private Stage stage;
-    private String coinSoundPath = "resources/views/res/coinSound.wav";
     private Obstacle obstacle;
 
     public static KeyCode key = KeyCode.LEFT;
     public static KeyCode lastKey = KeyCode.LEFT;
 
-    // Input queue prevents dropped inputs during fast double-turns
     private final Queue<KeyCode> inputQueue = new ArrayDeque<>();
 
-    // Smooth movement timing & previous-tick positions for interpolation
     private boolean running = false;
     private double currentRate;
     private long lastFrameNanos = 0;
@@ -34,13 +31,6 @@ public class GameController {
 
     private Point prevHead;
     private ArrayList<Point> prevBody = new ArrayList<>();
-
-    private int legacyScoreMultiplier = 2;
-
-    private void calculateBonusScore() {
-        int bonus = game.getScorePoints() * legacyScoreMultiplier;
-        System.out.println("Bonus score: " + bonus);
-    }
 
     public GameController(Snake snek, Coin coin, Game game, GameView gameView, Obstacle obstacle, Stage stage) {
         this.snek = snek;
@@ -74,7 +64,6 @@ public class GameController {
             double deltaSeconds = (now - lastFrameNanos) / 1_000_000_000.0;
             lastFrameNanos = now;
 
-            // Clamp delta in case window was dragged or unfocused
             if (deltaSeconds > 0.1) {
                 deltaSeconds = 0.1;
             }
@@ -102,10 +91,8 @@ public class GameController {
     };
 
     private void stepGridLogic() {
-        // Save positions before moving so we can smoothly interpolate toward the new tile
         syncPreviousPositions();
 
-        // Apply next queued direction if available
         if (!inputQueue.isEmpty()) {
             lastKey = key;
             key = inputQueue.poll();
@@ -122,6 +109,7 @@ public class GameController {
         }
 
         if (!snek.getDead() && snek.ateCoin(coin)) {
+            Game.recordButterflyCaught(coin);
             powerCoin();
             game.incScore();
             if (game.gameWon()) {
@@ -183,7 +171,6 @@ public class GameController {
         if (!newKey.isArrowKey() || inputQueue.size() >= 2) {
             return;
         }
-        // Compare against the last queued direction (or current direction if queue is empty)
         KeyCode referenceDir = inputQueue.isEmpty() ? key : ((ArrayDeque<KeyCode>) inputQueue).peekLast();
 
         if (newKey.equals(referenceDir)) {
@@ -205,7 +192,7 @@ public class GameController {
         moveAccumulator = 0.0;
         inputQueue.clear();
 
-        snek = new Snake(game.getWidth(), game.getHeight(), game.isNoBorder(), obstacle);
+        snek = new Snake(game.getWidth(), game.getHeight(), game.isNoBorder(), obstacle, MainMenuController.getSelectedSkin());
         coin = new Coin(game.getWidth(), game.getHeight(), snek, obstacle);
 
         currentRate = game.getSpeed();
