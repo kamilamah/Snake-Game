@@ -10,6 +10,8 @@ import javafx.scene.control.Label;
 import javafx.scene.effect.DropShadow;
 import javafx.scene.image.Image;
 import javafx.scene.layout.HBox;
+import javafx.scene.layout.Priority;
+import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
@@ -21,18 +23,26 @@ import javafx.scene.shape.ArcType;
 import javafx.scene.text.Font;
 import javafx.stage.Stage;
 
-import java.util.prefs.Preferences;
+import java.net.URL;
 
 public class ViewManager {
 
     private Stage primaryStage = new Stage();
     private StackPane root;
-
     private Stage gameStage;
-
-    private Image snakeLogo = new Image("resources/views/res/SnakeLogoWhite.png");
+    private Image snakeLogo;
 
     public ViewManager() {
+        try {
+            URL logoUrl = getClass().getResource("/views/res/SnakeLogoWhite.png");
+            if (logoUrl == null) {
+                logoUrl = getClass().getResource("/resources/views/res/SnakeLogoWhite.png");
+            }
+            if (logoUrl != null) {
+                snakeLogo = new Image(logoUrl.toExternalForm());
+            }
+        } catch (Exception ignored) {
+        }
     }
 
     public void initalizeMainMenu() {
@@ -41,18 +51,18 @@ public class ViewManager {
 
         root = new StackPane();
 
-        // 1. Illustrated Fairy Garden Canvas Background
+        // 1. Illustrated Garden Canvas Background
         Canvas bgCanvas = new Canvas(width, height);
         drawTitleGardenScene(bgCanvas.getGraphicsContext2D(), width, height);
 
         // 2. Center Cottagecore Title Card
         VBox card = new VBox(16);
         card.setAlignment(Pos.CENTER);
-        card.setMaxWidth(470);
+        card.setMaxWidth(460);
         card.setMaxHeight(410);
-        card.setPadding(new Insets(28, 36, 28, 36));
+        card.setPadding(new Insets(30, 36, 30, 36));
         card.setStyle(
-                "-fx-background-color: rgba(255, 252, 247, 0.90); " +
+                "-fx-background-color: rgba(255, 252, 247, 0.92); " +
                 "-fx-background-radius: 28px; " +
                 "-fx-border-color: #d8e6cf; " +
                 "-fx-border-width: 3px; " +
@@ -60,37 +70,20 @@ public class ViewManager {
                 "-fx-effect: dropshadow(gaussian, rgba(95, 115, 88, 0.22), 18, 0, 0, 6);"
         );
 
-        // Decorative pastel pill tag
-        Label tagLabel = new Label("✦  PASTEL MEADOW EDITION  ✦");
-        tagLabel.setFont(new Font("Georgia", 11));
-        tagLabel.setStyle(
-                "-fx-background-color: #f3e8ff; " +
-                "-fx-text-fill: #6e597a; " +
-                "-fx-font-weight: bold; " +
-                "-fx-padding: 5 14 5 14; " +
-                "-fx-background-radius: 14px;"
-        );
-
         // Main Title
         DropShadow titleGlow = new DropShadow();
         titleGlow.setColor(Color.web("#ffd6e7", 0.85));
         titleGlow.setRadius(8);
 
-        Label titleLabel = new Label("Fairy Snake");
-        titleLabel.setFont(new Font("Georgia", 44));
+        Label titleLabel = new Label("Fairy Caterpillar");
+        titleLabel.setFont(new Font("Georgia", 42));
         titleLabel.setStyle("-fx-text-fill: #4f6b49; -fx-font-weight: bold;");
         titleLabel.setEffect(titleGlow);
 
-        Label subtitleLabel = new Label("Flutter through the enchanted garden & collect fairy butterflies");
-        subtitleLabel.setFont(new Font("Georgia", 13));
-        subtitleLabel.setWrapText(true);
-        subtitleLabel.setStyle("-fx-text-fill: #7d6b78; -fx-text-alignment: center;");
-
-        // Saved High Score Pill
-        int savedHighScore = Preferences.userNodeForPackage(Game.class)
-                .getInt("snake_garden_high_score", 0);
-        Label highScoreBadge = new Label("★  Best Garden Score: " + savedHighScore + "  ★");
-        highScoreBadge.setFont(new Font("Georgia", 14));
+        // Saved High Score Pill ("Best Score")
+        int savedHighScore = Game.getSavedHighScore();
+        Label highScoreBadge = new Label("★  Best Score: " + savedHighScore + "  ★");
+        highScoreBadge.setFont(new Font("Georgia", 15));
         highScoreBadge.setStyle(
                 "-fx-background-color: #fff8db; " +
                 "-fx-text-fill: #7a6236; " +
@@ -99,12 +92,13 @@ public class ViewManager {
                 "-fx-border-width: 1.5px; " +
                 "-fx-border-radius: 16px; " +
                 "-fx-background-radius: 16px; " +
-                "-fx-padding: 6 18 6 18;"
+                "-fx-padding: 7 22 7 22;"
         );
 
-        // Styled Start Button
+        // Primary Start Button
         Button startButton = new Button("Start Game");
         startButton.setFont(new Font("Georgia", 20));
+        startButton.setPrefWidth(260);
         String startBaseStyle =
                 "-fx-background-color: linear-gradient(to bottom, #ffe5ec, #ffd1df); " +
                 "-fx-text-fill: #5c4352; " +
@@ -113,7 +107,7 @@ public class ViewManager {
                 "-fx-border-width: 2.5px; " +
                 "-fx-border-radius: 24px; " +
                 "-fx-background-radius: 24px; " +
-                "-fx-padding: 12 44 12 44; " +
+                "-fx-padding: 12 36 12 36; " +
                 "-fx-cursor: hand; " +
                 "-fx-effect: dropshadow(gaussian, rgba(168, 120, 140, 0.28), 10, 0, 0, 4);";
 
@@ -125,7 +119,7 @@ public class ViewManager {
                 "-fx-border-width: 2.5px; " +
                 "-fx-border-radius: 24px; " +
                 "-fx-background-radius: 24px; " +
-                "-fx-padding: 12 44 12 44; " +
+                "-fx-padding: 12 36 12 36; " +
                 "-fx-cursor: hand; " +
                 "-fx-effect: dropshadow(gaussian, rgba(168, 120, 140, 0.42), 14, 0, 0, 5);";
 
@@ -137,22 +131,29 @@ public class ViewManager {
             controller.handleStart();
         });
 
-        // Subtle Controls Hint Bar
-        Label controlsHint = new Label("Arrow Keys: Move   •   P: Pause   •   TAB: Restart   •   ESC: Menu");
-        controlsHint.setFont(new Font("Georgia", 11));
-        controlsHint.setStyle("-fx-text-fill: #8c7f88;");
+        // How to Play Button (underneath Start Game)
+        Button howToPlayButton = createSecondaryMenuButton("How to Play", "#f3f9ec", "#c5dec0", "#4f6b49");
+        howToPlayButton.setPrefWidth(260);
+        howToPlayButton.setOnAction(e -> showHowToPlayOverlay());
 
-        HBox hintBox = new HBox(controlsHint);
-        hintBox.setAlignment(Pos.CENTER);
-        hintBox.setPadding(new Insets(4, 0, 0, 0));
+        // Butterfly Collection Button
+        int unlockedCount = 0;
+        for (Game.ButterflyType t : Game.ButterflyType.values()) {
+            if (Game.getButterflyCaughtCount(t) > 0) unlockedCount++;
+        }
+        Button collectionButton = createSecondaryMenuButton(
+                "Butterfly Collection (" + unlockedCount + "/" + Game.ButterflyType.values().length + ")",
+                "#f6eeff", "#d8c4f2", "#5e467a"
+        );
+        collectionButton.setPrefWidth(260);
+        collectionButton.setOnAction(e -> showButterflyCollectionOverlay());
 
         card.getChildren().addAll(
-                tagLabel,
                 titleLabel,
-                subtitleLabel,
                 highScoreBadge,
                 startButton,
-                hintBox
+                howToPlayButton,
+                collectionButton
         );
 
         root.getChildren().addAll(bgCanvas, card);
@@ -161,13 +162,213 @@ public class ViewManager {
 
         primaryStage.setScene(mainScene);
         primaryStage.setResizable(false);
-        primaryStage.getIcons().add(snakeLogo);
-        primaryStage.setTitle("Fairy Snake — Garden Edition");
+        if (snakeLogo != null) {
+            primaryStage.getIcons().add(snakeLogo);
+        }
+        primaryStage.setTitle("Fairy Caterpillar — Garden Edition");
         primaryStage.show();
     }
 
+    private Button createSecondaryMenuButton(String text, String bgHex, String borderHex, String textHex) {
+        Button btn = new Button(text);
+        btn.setFont(new Font("Georgia", 15));
+        String base =
+                "-fx-background-color: " + bgHex + "; " +
+                "-fx-text-fill: " + textHex + "; " +
+                "-fx-font-weight: bold; " +
+                "-fx-border-color: " + borderHex + "; " +
+                "-fx-border-width: 2px; " +
+                "-fx-border-radius: 20px; " +
+                "-fx-background-radius: 20px; " +
+                "-fx-padding: 9 24 9 24; " +
+                "-fx-cursor: hand;";
+        String hover =
+                "-fx-background-color: #ffffff; " +
+                "-fx-text-fill: " + textHex + "; " +
+                "-fx-font-weight: bold; " +
+                "-fx-border-color: " + borderHex + "; " +
+                "-fx-border-width: 2.5px; " +
+                "-fx-border-radius: 20px; " +
+                "-fx-background-radius: 20px; " +
+                "-fx-padding: 9 24 9 24; " +
+                "-fx-cursor: hand; " +
+                "-fx-effect: dropshadow(gaussian, rgba(120, 100, 125, 0.22), 8, 0, 0, 3);";
+        btn.setStyle(base);
+        btn.setOnMouseEntered(e -> btn.setStyle(hover));
+        btn.setOnMouseExited(e -> btn.setStyle(base));
+        return btn;
+    }
+
+    private void showHowToPlayOverlay() {
+        StackPane backdrop = new StackPane();
+        backdrop.setStyle("-fx-background-color: rgba(45, 38, 52, 0.45);");
+
+        VBox modal = new VBox(14);
+        modal.setAlignment(Pos.CENTER);
+        modal.setMaxWidth(450);
+        modal.setMaxHeight(400);
+        modal.setPadding(new Insets(26, 30, 26, 30));
+        modal.setStyle(
+                "-fx-background-color: #fffcf7; " +
+                "-fx-background-radius: 24px; " +
+                "-fx-border-color: #c5dec0; " +
+                "-fx-border-width: 3px; " +
+                "-fx-border-radius: 24px; " +
+                "-fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.28), 20, 0, 0, 6);"
+        );
+
+        Label header = new Label("How to Play");
+        header.setFont(new Font("Georgia", 26));
+        header.setStyle("-fx-text-fill: #4f6b49; -fx-font-weight: bold;");
+
+        VBox rulesList = new VBox(10);
+        rulesList.setAlignment(Pos.CENTER_LEFT);
+        rulesList.setPadding(new Insets(6, 8, 6, 8));
+
+        rulesList.getChildren().addAll(
+                createRuleRow("Arrow Keys", "Guide your caterpillar around the garden"),
+                createRuleRow("Butterflies", "Collect glowing butterflies to grow & score"),
+                createRuleRow("Watch Out", "Avoid garden borders, pebbles, and your own tail"),
+                createRuleRow("P / TAB", "Pause the game (P) or quick-restart (TAB)"),
+                createRuleRow("ESC", "Return to the main title screen")
+        );
+
+        Button closeBtn = createSecondaryMenuButton("Got It!", "#ffe5ec", "#e6b2c6", "#5c4352");
+        closeBtn.setPrefWidth(160);
+        closeBtn.setOnAction(e -> root.getChildren().remove(backdrop));
+
+        modal.getChildren().addAll(header, rulesList, closeBtn);
+        backdrop.getChildren().add(modal);
+        root.getChildren().add(backdrop);
+    }
+
+    private HBox createRuleRow(String badgeText, String descText) {
+        Label badge = new Label(badgeText);
+        badge.setFont(new Font("Georgia", 12));
+        badge.setMinWidth(105);
+        badge.setAlignment(Pos.CENTER);
+        badge.setStyle(
+                "-fx-background-color: #eaf6e3; " +
+                "-fx-text-fill: #4f6b49; " +
+                "-fx-font-weight: bold; " +
+                "-fx-padding: 5 10 5 10; " +
+                "-fx-background-radius: 12px;"
+        );
+
+        Label desc = new Label(descText);
+        desc.setFont(new Font("Georgia", 13));
+        desc.setWrapText(true);
+        desc.setStyle("-fx-text-fill: #5c4d58;");
+
+        HBox row = new HBox(12, badge, desc);
+        row.setAlignment(Pos.CENTER_LEFT);
+        return row;
+    }
+
+    private void showButterflyCollectionOverlay() {
+        StackPane backdrop = new StackPane();
+        backdrop.setStyle("-fx-background-color: rgba(45, 38, 52, 0.45);");
+
+        VBox modal = new VBox(12);
+        modal.setAlignment(Pos.CENTER);
+        modal.setMaxWidth(520);
+        modal.setMaxHeight(485);
+        modal.setPadding(new Insets(22, 26, 22, 26));
+        modal.setStyle(
+                "-fx-background-color: #fffcf7; " +
+                "-fx-background-radius: 24px; " +
+                "-fx-border-color: #d8c4f2; " +
+                "-fx-border-width: 3px; " +
+                "-fx-border-radius: 24px; " +
+                "-fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.28), 20, 0, 0, 6);"
+        );
+
+        Label header = new Label("Butterfly Collection");
+        header.setFont(new Font("Georgia", 24));
+        header.setStyle("-fx-text-fill: #5e467a; -fx-font-weight: bold;");
+
+        VBox listContainer = new VBox(8);
+        listContainer.setAlignment(Pos.CENTER);
+
+        for (Game.ButterflyType type : Game.ButterflyType.values()) {
+            int count = Game.getButterflyCaughtCount(type);
+            boolean unlocked = count > 0;
+            listContainer.getChildren().add(createButterflyEntryCard(type, count, unlocked));
+        }
+
+        Button closeBtn = createSecondaryMenuButton("Close Journal", "#ffe5ec", "#e6b2c6", "#5c4352");
+        closeBtn.setPrefWidth(180);
+        closeBtn.setOnAction(e -> root.getChildren().remove(backdrop));
+
+        modal.getChildren().addAll(header, listContainer, closeBtn);
+        backdrop.getChildren().add(modal);
+        root.getChildren().add(backdrop);
+    }
+
+    private HBox createButterflyEntryCard(Game.ButterflyType type, int count, boolean unlocked) {
+        Canvas iconCanvas = new Canvas(42, 36);
+        GraphicsContext ig = iconCanvas.getGraphicsContext2D();
+        if (unlocked) {
+            drawMenuButterfly(ig, 21, 19, 14, type.getUpperColor(), type.getLowerColor());
+        } else {
+            drawMenuButterfly(ig, 21, 19, 14, Color.web("#d8d2dc"), Color.web("#e8e3ec"));
+        }
+
+        Label nameLabel = new Label(unlocked ? type.getDisplayName() : "??? Undiscovered Butterfly");
+        nameLabel.setFont(new Font("Georgia", 13));
+        nameLabel.setStyle(unlocked
+                ? "-fx-text-fill: #4a3b47; -fx-font-weight: bold;"
+                : "-fx-text-fill: #9b91a1; -fx-font-weight: bold;");
+
+        Label effectLabel = new Label(unlocked ? type.getEffectDesc() : "Collect in the garden to reveal");
+        effectLabel.setFont(new Font("Georgia", 11));
+        effectLabel.setStyle("-fx-text-fill: #7d707d;");
+
+        VBox textCol = new VBox(2, nameLabel, effectLabel);
+        textCol.setAlignment(Pos.CENTER_LEFT);
+
+        Region spacer = new Region();
+        HBox.setHgrow(spacer, Priority.ALWAYS);
+
+        Label rarityBadge = new Label(type.getRarity());
+        rarityBadge.setFont(new Font("Georgia", 11));
+        rarityBadge.setStyle(getRarityBadgeStyle(type.getRarity(), unlocked));
+
+        Label countLabel = new Label(unlocked ? ("Caught: " + count) : "Locked");
+        countLabel.setFont(new Font("Georgia", 11));
+        countLabel.setStyle("-fx-text-fill: #6e5e6d; -fx-font-weight: bold;");
+
+        VBox rightCol = new VBox(3, rarityBadge, countLabel);
+        rightCol.setAlignment(Pos.CENTER_RIGHT);
+
+        HBox row = new HBox(10, iconCanvas, textCol, spacer, rightCol);
+        row.setAlignment(Pos.CENTER_LEFT);
+        row.setPadding(new Insets(6, 12, 6, 12));
+        row.setStyle(unlocked
+                ? "-fx-background-color: #ffffff; -fx-border-color: #e6dce8; -fx-border-width: 1.5px; -fx-border-radius: 14px; -fx-background-radius: 14px;"
+                : "-fx-background-color: #f7f4f8; -fx-border-color: #e8e2ea; -fx-border-width: 1px; -fx-border-radius: 14px; -fx-background-radius: 14px;");
+        return row;
+    }
+
+    private String getRarityBadgeStyle(String rarity, boolean unlocked) {
+        if (!unlocked) {
+            return "-fx-background-color: #ebe6ed; -fx-text-fill: #8c8291; -fx-padding: 2 8 2 8; -fx-background-radius: 10px; -fx-font-weight: bold;";
+        }
+        switch (rarity) {
+            case "Common":
+                return "-fx-background-color: #ffe5ec; -fx-text-fill: #8c4a60; -fx-padding: 2 8 2 8; -fx-background-radius: 10px; -fx-font-weight: bold;";
+            case "Uncommon":
+                return "-fx-background-color: #f3e8ff; -fx-text-fill: #6b469c; -fx-padding: 2 8 2 8; -fx-background-radius: 10px; -fx-font-weight: bold;";
+            case "Rare":
+                return "-fx-background-color: #e0f4ff; -fx-text-fill: #2c6e91; -fx-padding: 2 8 2 8; -fx-background-radius: 10px; -fx-font-weight: bold;";
+            case "Epic":
+                return "-fx-background-color: #fff3bf; -fx-text-fill: #8c6514; -fx-padding: 2 8 2 8; -fx-background-radius: 10px; -fx-font-weight: bold;";
+            default: // Legendary
+                return "-fx-background-color: linear-gradient(to right, #ffd6e7, #e0c3fc, #bde0fe); -fx-text-fill: #4a2c6b; -fx-padding: 2 8 2 8; -fx-background-radius: 10px; -fx-font-weight: bold;";
+        }
+    }
+
     private void drawTitleGardenScene(GraphicsContext gc, double w, double h) {
-        // 1. Soft pastel morning sky-to-meadow gradient
         LinearGradient skyGrad = new LinearGradient(
                 0, 0, 0, 1, true, CycleMethod.NO_CYCLE,
                 new Stop(0.0, Color.web("#fdf6f9")),
@@ -177,7 +378,6 @@ public class ViewManager {
         gc.setFill(skyGrad);
         gc.fillRect(0, 0, w, h);
 
-        // 2. Soft sunlit radial glow behind the center card
         RadialGradient sunGlow = new RadialGradient(
                 0, 0, w * 0.5, h * 0.42, w * 0.55,
                 false, CycleMethod.NO_CYCLE,
@@ -187,7 +387,6 @@ public class ViewManager {
         gc.setFill(sunGlow);
         gc.fillRect(0, 0, w, h);
 
-        // 3. Rolling pastel meadow hills at the bottom
         gc.setFill(Color.web("#cde5c1"));
         gc.fillOval(-80, h - 175, w * 0.75, 220);
 
@@ -197,13 +396,11 @@ public class ViewManager {
         gc.setFill(Color.web("#d8edd0"));
         gc.fillOval(w * 0.12, h - 115, w * 0.85, 190);
 
-        // 4. Decorative Toadstool Mushrooms along the lower meadow
         drawMenuMushroom(gc, 75, h - 95, 44, 30, Color.web("#ffafcc"));
         drawMenuMushroom(gc, 112, h - 78, 28, 20, Color.web("#cdb4db"));
         drawMenuMushroom(gc, w - 115, h - 92, 42, 28, Color.web("#f4a261", 0.85));
         drawMenuMushroom(gc, w - 76, h - 74, 26, 18, Color.web("#ffafcc"));
 
-        // 5. Scattered Wildflowers across the grass
         Color[] petals = {
                 Color.web("#ffc8dd"),
                 Color.web("#e0c3fc"),
@@ -218,13 +415,11 @@ public class ViewManager {
             drawMenuFlower(gc, flowerSpots[i][0], flowerSpots[i][1], 6.5, petals[i % petals.length]);
         }
 
-        // 6. Floating Pastel Butterflies around the frame
         drawMenuButterfly(gc, 92, 105, 18, Color.web("#ff9ebb"), Color.web("#ffc2d4"));
         drawMenuButterfly(gc, w - 95, 115, 17, Color.web("#a2d2ff"), Color.web("#bde0fe"));
         drawMenuButterfly(gc, 82, h - 175, 15, Color.web("#d8bbff"), Color.web("#e8d7ff"));
         drawMenuButterfly(gc, w - 88, h - 180, 16, Color.web("#ffd166"), Color.web("#ffe699"));
 
-        // 7. Fairy Sparkles scattered in the air
         double[][] sparkles = {
                 {55, 65}, {165, 52}, {515, 58}, {620, 75},
                 {48, 250}, {630, 265}, {145, 165}, {535, 170}
@@ -233,7 +428,6 @@ public class ViewManager {
             drawMenuSparkle(gc, sp[0], sp[1], 11);
         }
 
-        // 8. Matching Cottagecore Garden Frame Border
         gc.setStroke(Color.web("#8fb388"));
         gc.setLineWidth(10);
         gc.strokeRect(5, 5, w - 10, h - 10);
@@ -303,8 +497,10 @@ public class ViewManager {
 
     public void initGameStage() {
         gameStage = new Stage();
-        gameStage.setTitle("Fairy Snake — Garden Edition");
-        gameStage.getIcons().add(snakeLogo);
+        gameStage.setTitle("Fairy Caterpillar — Garden Edition");
+        if (snakeLogo != null) {
+            gameStage.getIcons().add(snakeLogo);
+        }
         gameStage.setResizable(false);
     }
 
