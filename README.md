@@ -1,7 +1,7 @@
 # Fairy Caterpillar (COMP2042 Software Maintenance Coursework)
 
 ## GitHub
-**TODO: paste your repository link here.** Without it the Git marks are zero. If the repository is private, add `kooitt` as a collaborator.
+**paste repository link** 
 
 ## Compilation instructions
 Requirements: JDK 21 or later as set in `pom.xml`, and an internet connection the first time (Maven downloads JavaFX 25.0.1 and JUnit 4.13.2).
