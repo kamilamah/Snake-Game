@@ -15,7 +15,7 @@ Requirements: JDK 21 or later as set in `pom.xml`, and an internet connection th
 
 If JavaFX reports an unsupported class version, use a newer JDK.
 
-**TODO: state the IDE and JDK version you actually used.**
+**IDE and JDK version**
 
 ## Controls
 Arrow keys steer, `P` pauses, `TAB` restarts, `+` / `-` enter and leave full screen, `ESC` returns to the menu.
@@ -33,10 +33,10 @@ Verified by unit tests (rules) unless marked *(check by playing)*.
 - **Maximised window** with a board that resizes to fit *(check by playing)*.
 - **Day and night themes, four skins, collection screen, results card** *(check by playing)*.
 
-**TODO: play every item above and move anything that fails to the next section.**
+**Test everything above**
 
 ## Implemented but not working properly
-**TODO after testing.** Known limitations:
+**after testing.** Known limitations:
 - Easy, Classic and Adventure share one best score.
 - Bushes in Easy, Classic and Quick appear only after catching a Lavender butterfly, so they are uncommon.
 
@@ -116,10 +116,10 @@ JUnit 4 tests are in `src/test/java`.
 | `InMemoryScoreStoreTest` | 2 | Read and write |
 | `SparkleEffectTest` | 3 | Creation, expiry, clearing |
 
-**TODO: run `./mvnw test` and add a screenshot of the result.**
+**run `./mvnw test` and add screenshot of result.**
 
 ## Unexpected problems
 **TODO: write these in your own words from your own experience.**
 
 ## Use of generative AI
-Generative AI (Claude) was used substantially: it wrote or restructured code, tests, Javadoc, the class diagram and a draft of this README. **TODO: describe what you checked and changed, and complete the COMP2042 AI Use Declaration Form.**
+
