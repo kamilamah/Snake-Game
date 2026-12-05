@@ -1,38 +1,72 @@
 package com.comp2042;
 
-import javafx.scene.paint.Color;
-
-import java.awt.*;
+import java.awt.Point;
 import java.util.ArrayList;
+import java.util.List;
 import java.util.Random;
 
 public class Obstacle {
-    private Color color = Color.BLACK;
     private ArrayList<Point> obstacles = new ArrayList<>();
-    private int x;
-    private int y;
+    private int width;
+    private int height;
 
-    public Obstacle(int x, int y) {
-       this.x = x;
-       this.y = y;
+    public Obstacle(int width, int height) {
+        this.width = width;
+        this.height = height;
     }
 
-    public void newObstacles(Snake snek, Coin coin, int amount) {
-        if (obstacles.size() > 50) {
-            return;
-        }
+    /**
+     * Plants up to {@code num} bushes on free cells, never within two steps of the
+     * caterpillar's head. At least one cell is always left for the next butterfly.
+     *
+     * @return the number of bushes actually planted
+     */
+    public int newObstacles(Snake snek, Butterfly butterfly, int num) {
         Random rnd = new Random();
-        Point p;
-        for (int i=0; i<amount; i++) {
-            do {
-                p = new Point(rnd.nextInt(x) + 1, rnd.nextInt(y));
-            } while (coin.getPos().equals(p) || snek.getBody().contains(p) || snek.getHead().equals(p));
-            obstacles.add(p);
+        List<Point> free = new ArrayList<>();
+        for (int x = 0; x < width; x++) {
+            for (int y = 0; y < height; y++) {
+                Point candidate = new Point(x, y);
+                if (!isBlocked(candidate, snek, butterfly)) {
+                    free.add(candidate);
+                }
+            }
         }
+        int planted = 0;
+        while (planted < num && free.size() > 1) {
+            Point candidate = free.remove(rnd.nextInt(free.size()));
+            if (snek != null && snek.getHead() != null
+                    && Math.abs(candidate.x - snek.getHead().x) + Math.abs(candidate.y - snek.getHead().y) <= 2) {
+                continue;
+            }
+            obstacles.add(candidate);
+            planted++;
+        }
+        return planted;
     }
 
-    public Color getColor() {
-        return color;
+    private boolean isBlocked(Point candidate, Snake snek, Butterfly butterfly) {
+        if (butterfly != null && butterfly.getPos() != null && butterfly.getPos().equals(candidate)) {
+            return true;
+        }
+        if (snek != null) {
+            if (snek.getHead() != null && snek.getHead().equals(candidate)) {
+                return true;
+            }
+            if (snek.getBody() != null) {
+                for (Point part : snek.getBody()) {
+                    if (part.equals(candidate)) {
+                        return true;
+                    }
+                }
+            }
+        }
+        for (Point existing : obstacles) {
+            if (existing.equals(candidate)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     public ArrayList<Point> getObstacles() {
