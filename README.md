@@ -21,22 +21,41 @@ If JavaFX reports an unsupported class version, use a newer JDK.
 Arrow keys steer, `P` pauses, `TAB` restarts, `+` / `-` enter and leave full screen, `ESC` returns to the menu.
 
 ## Implemented and working
-Verified by unit tests (rules) unless marked *(check by playing)*.
-
 - **Three modes:** Easy, Classic, and Adventure.
 - **Adventure levels:** Sunny Meadow, Hedge Rows and Moonlit Maze, each with its own layout, target and speed.
 - **Butterflies:** five species with different points and effects, replacing the coins.
 - **Bushes:** obstacles that never appear within two steps of the head.
 - **Input buffering:** two quick turns are both kept; U-turns are refused.
 - **Records:** best score and lifetime catches are saved.
-- **Sparkles** when a butterfly is collected *(drawing: check by playing)*.
+- **Sparkles** when a butterfly is collected.
 - **Maximised window** with a board that resizes to fit.
 - **Day and night themes, four skins, collection screen, results card**.
 
-**Test**
+## Test results
+
+| # | Test | Expected | Result |
+|---|---|---|---|
+| 1 | Open the game | Window opens maximised | Pass |
+| 2 | Resize or full screen (`+` / `-`) | Board resizes and stays centred | Pass |
+| 3 | Easy mode | Slower speed, one bush per Lavender butterfly | Pass |
+| 4 | Classic mode | Normal speed, 2 to 5 bushes per Lavender butterfly | Pass |
+| 5 | Adventure level 1 | Moves to level 2 after 5 butterflies | Pass |
+| 6 | Adventure level 2 | Moves to level 3 after 7 butterflies | Pass |
+| 7 | Adventure level 3 | Win card after 9 butterflies | Pass |
+| 8 | Catch a butterfly | Sparkles, score up, caterpillar grows | Pass |
+| 9 | Prism butterfly | Speed boost until the next catch | Pass |
+| 10 | Hit a wall | Game over card appears | Pass |
+| 11 | Hit a bush | Game over card appears | Pass |
+| 12 | Hit own body | Game over card appears | Pass |
+| 13 | Two quick turns | Both turns are applied | Pass |
+| 14 | U-turn | Ignored | Pass |
+| 15 | `P`, `TAB`, `ESC` | Pause, restart, back to menu | Pass |
+| 16 | Play Again / Customize / Main Menu | Each works | Pass |
+| 17 | Night mode and four skins | Display correctly | Pass |
+| 18 | Close and reopen | Best score and collection kept | Pass |
 
 ## Implemented but not working properly
-**TODO after testing.** Known limitations:
+Known limitations:
 - Easy, Classic and Adventure share one best score.
 - Bushes in Easy and Classic appear only after catching a Lavender butterfly, so they are uncommon.
 
@@ -109,7 +128,7 @@ JUnit 4 tests are in `src/test/java`.
 | `SnakeTest` | 8 | Movement, wall, bush and self collision, encapsulation |
 | `ObstacleTest` | 4 | Safe placement, full board, bad input |
 | `LevelTest` | 2 | Valid layouts, rising difficulty |
-| `GameTest` | 9 | Records, timer, win, level progress, reset |
+| `GameTest` | 6 | Records, win, level progress, reset |
 | `GameSessionTest` | 4 | Catching, crashing, level change, restart |
 | `ButterflyTest` | 5 | Points and effects |
 | `ButterflyFactoryTest` | 4 | Placement, variety, full board |
@@ -117,6 +136,10 @@ JUnit 4 tests are in `src/test/java`.
 | `SparkleEffectTest` | 3 | Creation, expiry, clearing |
 
 **run `./mvnw test`**
+
+![Unit test results](docs/test-results.png)
+
+Run on 6 / 12 / 2026. Result: Tests run: 43, Failures: 0, Errors: 0
 
 ## Unexpected problems
 
