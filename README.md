@@ -15,7 +15,7 @@ Requirements: JDK 21 or later as set in `pom.xml`, and an internet connection th
 
 If JavaFX reports an unsupported class version, use a newer JDK.
 
-**IDE and JDK version**
+**IntelliJ IDEA 2026.1 and JDK 25**
 
 ## Controls
 Arrow keys steer, `P` pauses, `TAB` restarts, `+` / `-` enter and leave full screen, `ESC` returns to the menu.
@@ -108,8 +108,6 @@ Unused images, fonts, sound, FXML and CSS were deleted.
 | `decMaxScore` subtracted every obstacle minus one | `reduceCapacity` subtracts the cells actually added |
 | Spawning looped forever if no cell was free | The factory throws `IllegalStateException` |
 
-## Design
-See `Design.pdf`.
 
 - **MVC layering:** `model` holds rules, `view` draws, `controller` handles input. The model uses JavaFX only for the `Color` value type.
 - **Factory:** `ButterflyFactory` keeps species selection in one place.
@@ -136,8 +134,6 @@ JUnit 4 tests are in `src/test/java`.
 | `SparkleEffectTest` | 3 | Creation, expiry, clearing |
 
 **run `./mvnw test`**
-
-![Unit test results](test-results.png)
 
 Run on 6 / 12 / 2026. Result: Tests run: 43, Failures: 0, Errors: 0
 
