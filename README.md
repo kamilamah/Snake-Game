@@ -1,7 +1,7 @@
 # Fairy Caterpillar (COMP2042 Software Maintenance Coursework)
 
 ## GitHub
-**repository link** 
+**[repository link](https://github.com/kamilamah/Snake-Game.git)** 
 
 ## Compilation instructions
 Requirements: JDK 21 or later as set in `pom.xml`, and an internet connection the first time (Maven downloads JavaFX 25.0.1 and JUnit 4.13.2).
