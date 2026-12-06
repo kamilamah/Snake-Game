@@ -138,7 +138,21 @@ JUnit 4 tests are in `src/test/java`.
 Run on 6 / 12 / 2026. Result: Tests run: 43, Failures: 0, Errors: 0
 
 ## Unexpected problems
-
+- **The snake passed through the border without collecting a butterfly.**
+- The original Snake class had wrap-around flags (noBorder and ignoreBorders) left over from an earlier version. The border check also mixed && and || without brackets, so it evaluated in the wrong order and the "out of bounds" condition was often false.
+- Removed the wrap-around flags. Snake.move() now works out the target cell first and checks it before moving. If the target is outside the board, on a bush, or on the snake's body, the snake dies and does not move.
+- **The snake turned into itself and the game did not end**
+- CThe original check had three problems. It only ran when body.size() > 4, so short snakes could never hit themselves. It excluded the tail. It also ran after the snake had already moved, so the check saw the wrong position.
+- The check now runs before the move against the real body cells (body.subList(1, …)), with no minimum length.
+- **Sparkles did not appear when a butterfly was collected**
+- The particles were being added, but they were never updated or drawn in the game's frame loop (or were drawn underneath the snake and board), so they stayed invisible and expired unseen.
+- GameView now calls sparkles.update(seconds) every frame and sparkles.draw(gc, cell) after the board and snake have been drawn, so the sparkles appear on top. GameView.sparkle() starts a burst at the collected cell, and clear() removes leftover sparkles when the game restarts.
+- **Wrong Scoring**
+- Several bugs in the starter code: the Blue Morpho butterfly was scored twice, and the remaining-butterfly counter (decMaxScore) was miscounted, so levels ended too early or too late.
+- Each butterfly now scores once through its own applyEffect method. Level and GameSession count the collected butterflies against the level target.
+- **Selected mode was ignored**
+- The mode chosen in the menu was never passed to the game logic, so Game always used the defaults.
+- The choice is now stored in GameSettings and given to Game when it is created. GameMode defines each mode's speed and starting bushes (Easy is slower with fewer bushes).
 
 ## Use of generative AI
-
+Used AI to draft a checklist for required and additional sections to be added in the README.md file. Followed the checklist partially and implemented features as required. Generated suggestions to mention in the presentation and highlighted one of the original bugs and how it was fixed. Given outline to divide code into folders such as model, view, persistence, and controller. Implemented folders and divided original code and additional files.
