@@ -1,249 +1,161 @@
-package com.comp2042;
+package com.comp2042.controller;
 
+import com.comp2042.model.Direction;
+import com.comp2042.model.GameSession;
+import com.comp2042.view.GameView;
+import com.comp2042.view.Navigator;
 import javafx.animation.AnimationTimer;
 import javafx.scene.input.KeyCode;
-import javafx.scene.input.KeyEvent;
-import javafx.stage.Stage;
 
-import java.awt.*;
-import java.util.ArrayDeque;
+import java.awt.Point;
 import java.util.ArrayList;
-import java.util.Queue;
-import java.util.Random;
+import java.util.List;
 
+/** Turns key presses into moves and runs the animation loop. */
 public class GameController {
-    private Snake snek;
-    private Coin coin;
-    private GameView gameView;
-    private Game game;
-    private Stage stage;
-    private Obstacle obstacle;
 
-    public static KeyCode key = KeyCode.LEFT;
-    public static KeyCode lastKey = KeyCode.LEFT;
+    private static final double MAX_FRAME_SECONDS = 0.1;
 
-    private final Queue<KeyCode> inputQueue = new ArrayDeque<>();
+    private final GameSession session;
+    private final GameView view;
+    private final Navigator navigator;
 
-    private boolean running = false;
-    private double currentRate;
-    private long lastFrameNanos = 0;
-    private double moveAccumulator = 0.0;
+    private boolean running;
+    private long lastFrameNanos;
+    private double accumulator;
+    private double progress = 1.0;
+    private Point previousHead;
+    private List<Point> previousBody;
 
-    private Point prevHead;
-    private ArrayList<Point> prevBody = new ArrayList<>();
-
-    public GameController(Snake snek, Coin coin, Game game, GameView gameView, Obstacle obstacle, Stage stage) {
-        this.snek = snek;
-        this.coin = coin;
-        this.gameView = gameView;
-        this.game = game;
-        this.stage = stage;
-        this.obstacle = obstacle;
-
-        this.currentRate = game.getSpeed();
-        syncPreviousPositions();
-        renderFrame(1.0);
-        gameLoop.start();
-    }
-
-    private void syncPreviousPositions() {
-        prevHead = new Point(snek.getHead());
-        prevBody = new ArrayList<>();
-        for (Point p : snek.getBody()) {
-            prevBody.add(new Point(p));
-        }
-    }
-
-    private final AnimationTimer gameLoop = new AnimationTimer() {
+    private final AnimationTimer loop = new AnimationTimer() {
         @Override
         public void handle(long now) {
-            if (lastFrameNanos == 0) {
-                lastFrameNanos = now;
-                return;
-            }
-            double deltaSeconds = (now - lastFrameNanos) / 1_000_000_000.0;
+            double seconds = lastFrameNanos == 0 ? 0
+                    : Math.min(MAX_FRAME_SECONDS, (now - lastFrameNanos) / 1_000_000_000.0);
             lastFrameNanos = now;
-
-            if (deltaSeconds > 0.1) {
-                deltaSeconds = 0.1;
-            }
-
-            if (!running || snek.getDead() || game.gameWon()) {
-                return;
-            }
-
-            double stepDuration = 1.0 / currentRate;
-            moveAccumulator += deltaSeconds;
-
-            while (moveAccumulator >= stepDuration) {
-                moveAccumulator -= stepDuration;
-                stepGridLogic();
-                if (snek.getDead() || game.gameWon()) {
-                    moveAccumulator = 0;
-                    renderFrame(1.0);
-                    return;
-                }
-            }
-
-            double progress = Math.min(1.0, moveAccumulator / stepDuration);
-            renderFrame(progress);
+            update(seconds);
         }
     };
 
-    private void stepGridLogic() {
-        syncPreviousPositions();
-
-        if (!inputQueue.isEmpty()) {
-            lastKey = key;
-            key = inputQueue.poll();
-        }
-
-        if (key.equals(KeyCode.LEFT)) {
-            snek.move('L');
-        } else if (key.equals(KeyCode.RIGHT)) {
-            snek.move('R');
-        } else if (key.equals(KeyCode.UP)) {
-            snek.move('U');
-        } else if (key.equals(KeyCode.DOWN)) {
-            snek.move('D');
-        }
-
-        if (!snek.getDead() && snek.ateCoin(coin)) {
-            Game.recordButterflyCaught(coin);
-            powerCoin();
-            game.incScore();
-            if (game.gameWon()) {
-                gameView.gameWon();
-                gameView.updateScoreLabel();
-                return;
-            }
-            newCoin();
-        }
-
-        gameView.gameWon();
-        gameView.gameOver(snek);
-        gameView.updateScoreLabel();
+    /**
+     * Creates the object.
+     *
+     * @param session   game being played
+     * @param view      screen showing it
+     * @param navigator used to leave the screen
+     */
+    public GameController(GameSession session, GameView view, Navigator navigator) {
+        this.session = session;
+        this.view = view;
+        this.navigator = navigator;
+        rememberPositions();
     }
 
-    private void renderFrame(double progress) {
-        gameView.drawSmoothGrid(coin, snek, prevHead, prevBody, progress, obstacle);
+    /** Starts the animation loop. The caterpillar waits for an arrow key. */
+    public void start() {
+        loop.start();
     }
 
-    public void handle(KeyEvent event) {
-        KeyCode code = event.getCode();
-
-        if (code.isArrowKey() && !snek.getDead() && !game.gameWon()) {
-            running = true;
-            queueDirection(code);
-        }
-
-        if (code.equals(KeyCode.P)) {
-            running = false;
-        }
-
-        if (code.equals(KeyCode.TAB)) {
-            reset();
-        }
-
-        if (code.equals(KeyCode.PLUS) || code.equals(KeyCode.EQUALS)) {
-            gameView.scaleToFullscreen(true, stage, obstacle, snek, coin);
-            gameView.gameOverLabel.setStyle("-fx-font-size: 50;");
-            gameView.gameWonLabel.setStyle("-fx-font-size: 50;");
-            gameView.scoreLabel.setStyle("-fx-font-size: 35;");
-        }
-
-        if (code.equals(KeyCode.MINUS)) {
-            gameView.scaleToFullscreen(false, stage, obstacle, snek, coin);
-            gameView.gameOverLabel.setStyle("-fx-font-size: 15;");
-            gameView.gameWonLabel.setStyle("-fx-font-size: 15;");
-            gameView.scoreLabel.setStyle("-fx-font-size: 15;");
-        }
-
-        if (code.equals(KeyCode.ESCAPE)) {
-            running = false;
-            gameLoop.stop();
-            Main.getViewManager().getGameStage().close();
-            Main.getViewManager().initalizeMainMenu();
-        }
-    }
-
-    private void queueDirection(KeyCode newKey) {
-        if (!newKey.isArrowKey() || inputQueue.size() >= 2) {
-            return;
-        }
-        KeyCode referenceDir = inputQueue.isEmpty() ? key : ((ArrayDeque<KeyCode>) inputQueue).peekLast();
-
-        if (newKey.equals(referenceDir)) {
-            return;
-        }
-        if (newKey.equals(KeyCode.LEFT) && !referenceDir.equals(KeyCode.RIGHT)) {
-            inputQueue.offer(newKey);
-        } else if (newKey.equals(KeyCode.RIGHT) && !referenceDir.equals(KeyCode.LEFT)) {
-            inputQueue.offer(newKey);
-        } else if (newKey.equals(KeyCode.DOWN) && !referenceDir.equals(KeyCode.UP)) {
-            inputQueue.offer(newKey);
-        } else if (newKey.equals(KeyCode.UP) && !referenceDir.equals(KeyCode.DOWN)) {
-            inputQueue.offer(newKey);
-        }
-    }
-
-    public void reset() {
+    /** Stops the animation loop for good. */
+    public void stop() {
         running = false;
-        moveAccumulator = 0.0;
-        inputQueue.clear();
-
-        snek = new Snake(game.getWidth(), game.getHeight(), game.isNoBorder(), obstacle, MainMenuController.getSelectedSkin());
-        coin = new Coin(game.getWidth(), game.getHeight(), snek, obstacle);
-
-        currentRate = game.getSpeed();
-        key = KeyCode.LEFT;
-        lastKey = KeyCode.LEFT;
-        game.resetScore();
-        obstacle.reset();
-        gameView.resetTurns();
-
-        syncPreviousPositions();
-
-        gameView.gameWon();
-        gameView.gameOver(snek);
-        gameView.updateScoreLabel();
-
-        renderFrame(1.0);
+        loop.stop();
     }
 
-    private void powerCoin() {
-        currentRate = game.getSpeed();
-        snek.ignoreBorders(false);
-        if (coin.getClass().equals(RainbowCoin.class)) {
-            RainbowCoin tempCoin = (RainbowCoin) coin;
-            currentRate = game.getSpeed() + tempCoin.getSpeedBonus();
-        } else if (coin.getClass().equals(SilverCoin.class)) {
-            Random rnd = new Random();
-            obstacle.newObstacles(snek, coin, rnd.nextInt(game.getWidth() * game.getHeight() / 20) + 3);
-            game.decMaxScore(obstacle.getObstacles().size());
-        } else if (coin.getClass().equals(BlueCoin.class)) {
-            snek.ignoreBorders(true);
-        }
-        game.addPoints(coin.getPoints());
+    /** Starts the run again. */
+    public void restart() {
+        running = false;
+        accumulator = 0;
+        progress = 1.0;
+        session.restart();
+        rememberPositions();
+        view.reset();
     }
 
-    private void newCoin() {
-        if (game.isPowerUp()) {
-            Random rnd = new Random();
-            int ran = rnd.nextInt(12);
-            if (ran == 1) {
-                coin = new GoldCoin(game.getWidth(), game.getHeight(), snek, obstacle);
-            } else if (ran == 2) {
-                coin = new RainbowCoin(game.getWidth(), game.getHeight(), snek, obstacle);
-            } else if (ran == 3) {
-                coin = new BlueCoin(game.getWidth(), game.getHeight(), snek, obstacle);
-            } else if (ran == 4 && obstacle.getObstacles().size() == 0) {
-                coin = new SilverCoin(game.getWidth(), game.getHeight(), snek, obstacle);
-            } else {
-                coin = new Coin(game.getWidth(), game.getHeight(), snek, obstacle);
-            }
-        } else {
-            coin = new Coin(game.getWidth(), game.getHeight(), snek, obstacle);
+    /**
+     * Reacts to a key: arrows steer, P pauses, TAB restarts, +/- toggle full screen
+     * and ESC returns to the menu.
+     *
+     * @param code key pressed
+     */
+    public void handle(KeyCode code) {
+        if (code.isArrowKey() && !session.isOver()) {
+            running = true;
+            view.setBanner(null);
+            session.turn(Direction.valueOf(code.name()));
+        } else if (code == KeyCode.P && !session.isOver()) {
+            running = false;
+            view.setBanner("Paused - press an arrow key");
+        } else if (code == KeyCode.TAB) {
+            restart();
+        } else if (code == KeyCode.PLUS || code == KeyCode.EQUALS) {
+            navigator.setFullScreen(true);
+        } else if (code == KeyCode.MINUS) {
+            navigator.setFullScreen(false);
+        } else if (code == KeyCode.ESCAPE) {
+            navigator.showMainMenu();
         }
+    }
+
+    private void update(double seconds) {
+        if (running && !session.isOver()) {
+            advance(seconds);
+        }
+        view.render(previousHead, previousBody, progress, seconds);
+    }
+
+    private void advance(double seconds) {
+        accumulator += seconds;
+        // Speed can change mid-loop (speed burst or new level), so read it each time
+        while (running && accumulator >= 1.0 / session.getSpeed()) {
+            accumulator -= 1.0 / session.getSpeed();
+            step();
+        }
+        if (running) {
+            progress = Math.min(1.0, accumulator * session.getSpeed());
+        }
+        view.updateScoreLabel();
+    }
+
+    private void step() {
+        rememberPositions();
+        Point target = session.getButterfly().getPosition();
+        javafx.scene.paint.Color color = session.getButterfly().getType().getUpperWingColor();
+        GameSession.StepResult result = session.step();
+        switch (result) {
+            case CAUGHT:
+                view.sparkle(target, color);
+                break;
+            case LEVEL_COMPLETE:
+                view.sparkle(target, color);
+                view.setBanner("Next: " + session.getGame().getLevel().getDisplayName() + " - press an arrow key");
+                rememberPositions();
+                running = false;
+                accumulator = 0;
+                progress = 1.0;
+                break;
+            case WON:
+                view.sparkle(target, color);
+                finish(true);
+                break;
+            case DIED:
+                finish(false);
+                break;
+            default:
+                break;
+        }
+    }
+
+    private void finish(boolean won) {
+        running = false;
+        accumulator = 0;
+        progress = 1.0;
+        view.updateScoreLabel();
+        view.showSummary(won);
+    }
+
+    private void rememberPositions() {
+        previousHead = session.getSnake().getHead();
+        previousBody = new ArrayList<>(session.getSnake().getBody());
     }
 }
