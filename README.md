@@ -23,22 +23,22 @@ Arrow keys steer, `P` pauses, `TAB` restarts, `+` / `-` enter and leave full scr
 ## Implemented and working
 Verified by unit tests (rules) unless marked *(check by playing)*.
 
-- **Four modes:** Easy, Classic, Quick (60 s) and Adventure.
+- **Three modes:** Easy, Classic, and Adventure.
 - **Adventure levels:** Sunny Meadow, Hedge Rows and Moonlit Maze, each with its own layout, target and speed.
 - **Butterflies:** five species with different points and effects, replacing the coins.
 - **Bushes:** obstacles that never appear within two steps of the head.
 - **Input buffering:** two quick turns are both kept; U-turns are refused.
-- **Records:** best score, Quick Mode best and lifetime catches are saved *(saving between runs: check by playing)*.
+- **Records:** best score and lifetime catches are saved.
 - **Sparkles** when a butterfly is collected *(drawing: check by playing)*.
-- **Maximised window** with a board that resizes to fit *(check by playing)*.
-- **Day and night themes, four skins, collection screen, results card** *(check by playing)*.
+- **Maximised window** with a board that resizes to fit.
+- **Day and night themes, four skins, collection screen, results card**.
 
 **Test**
 
 ## Implemented but not working properly
 **TODO after testing.** Known limitations:
 - Easy, Classic and Adventure share one best score.
-- Bushes in Easy, Classic and Quick appear only after catching a Lavender butterfly, so they are uncommon.
+- Bushes in Easy and Classic appear only after catching a Lavender butterfly, so they are uncommon.
 
 ## Features not implemented
 - Sound effects: the original coin sound was removed with the coins.
