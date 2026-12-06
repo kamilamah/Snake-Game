@@ -137,7 +137,7 @@ JUnit 4 tests are in `src/test/java`.
 
 **run `./mvnw test`**
 
-![Unit test results](CW2026/test-results.png)
+![Unit test results](test-results.png)
 
 Run on 6 / 12 / 2026. Result: Tests run: 43, Failures: 0, Errors: 0
 
